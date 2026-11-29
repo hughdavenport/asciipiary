@@ -77,9 +77,9 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
         "--screensaver",
         type=float,
         nargs="?",
-        const=60.0,
+        const=300.0,
         metavar="SECONDS",
-        help="every minute (or SECONDS), a random scene, time of day and weather; b hides the status bar",
+        help="every 5 minutes (or SECONDS), a random scene, time of day and weather; b hides the status bar",
     )
     parser.add_argument("--seed", type=int, help="seed for a repeatable scene and birds")
     parser.add_argument("--fps", type=float, default=15.0, help="frames per second (default 15)")

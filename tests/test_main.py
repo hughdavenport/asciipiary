@@ -30,3 +30,9 @@ def test_live_needs_a_sensible_location(argv: list[str], capsys: pytest.CaptureF
         options_from(argv)
     assert exit_.value.code == 2
     assert "location" in capsys.readouterr().err
+
+
+def test_screensaver_defaults_to_five_minutes_or_takes_seconds() -> None:
+    assert options_from([])["screensaver"] is None
+    assert options_from(["--screensaver"])["screensaver"] == 300.0
+    assert options_from(["--screensaver", "45"])["screensaver"] == 45.0

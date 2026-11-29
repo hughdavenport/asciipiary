@@ -79,8 +79,8 @@ Nothing touches the network unless you ask for live weather.
 | `?` `F1`      | help (`Esc` closes)                          |
 | `q`           | quit                                         |
 
-`--screensaver` is for leaving it running: every minute (or `--screensaver 30`
-for every 30 seconds) it moves to a random scene, at a random time of day, in
+`--screensaver` is for leaving it running: every 5 minutes (or `--screensaver 60`
+for every minute) it moves to a random scene, at a random time of day, in
 random weather. With `--live` it keeps your real time and weather and just
 changes scene. `b` hides the status bar (in any mode) so it's all scenery.
 
