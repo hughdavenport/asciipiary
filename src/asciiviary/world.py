@@ -62,6 +62,7 @@ class Bird:
     pose_timer: float = 0.0
     flap: float = field(default_factory=random.random)
     loops_left: int = 0  # passes back across the screen before it really leaves
+    passing: bool = False  # never meant to land: just flying through
 
     @property
     def is_leaving(self) -> bool:
@@ -267,6 +268,7 @@ class World:
                 bird.fly_to(spot)
             else:
                 bird.leave(side=-side)
+                bird.passing = True
                 bird.loops_left = rng.randint(*species.loops)
             flock.append(bird)
         self.birds.extend(flock)
@@ -365,6 +367,10 @@ class World:
                     bird.target = (bird.target[0], float(scene.ground_y))
 
     # ---- queries ----------------------------------------------------------
+
+    def about(self) -> list[Bird]:
+        """Birds in view that are staying or passing through: not ones flying off, or still on the way."""
+        return [b for b in self.birds if self.on_screen(b) and (b.passing or not b.is_leaving)]
 
     def perched(self) -> list[Bird]:
         return [b for b in self.birds if b.state == PERCHED]

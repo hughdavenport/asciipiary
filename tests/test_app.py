@@ -6,7 +6,7 @@ from asciiviary.app import Aviary
 from asciiviary.habitats import HABITATS
 from asciiviary.world import PERCHED
 
-from .conftest import run
+from .conftest import make_species, run
 
 
 def make(**kw: object) -> Aviary:
@@ -352,6 +352,7 @@ def test_l_lists_the_birds_here_now() -> None:
     app.handle_key(ord("1"))  # tui
     app.handle_key(ord("3"))  # kereru
     app.handle_key(ord("3"))
+    run(app.world, 14)  # let them fly in
     text = screen_text(app)
     assert "1 tui" in text
     assert "2 kereru (NZ pigeon)" in text
@@ -363,6 +364,7 @@ def test_the_birds_list_sits_in_the_top_left_corner() -> None:
     app = make(habitat="bush")
     app.handle_key(ord("1"))
     app.handle_key(ord("l"))
+    run(app.world, 8)
     canvas, _ = app.render()
     assert canvas.row(0).startswith("+-")  # the box's corner, top left
     assert "1 tui" in canvas.row(1)[:30]
@@ -397,3 +399,31 @@ def test_screensaver_shows_whos_about_by_default() -> None:
     app.handle_key(ord("l"))
     assert "about in the" not in screen_text(app)
     assert not make().show_here
+
+
+def test_the_birds_list_counts_down_as_birds_leave() -> None:
+    from asciiviary.app import here_lines
+
+    app = make(habitat="bush", time="day")
+    for _ in range(3):
+        app.world.spawn(make_species(name="tui", stay=(100.0, 100.0)))
+    assert here_lines(app.world, utf8=False) == ["nobody about just now"]  # still off screen
+    run(app.world, 15)
+    assert here_lines(app.world, utf8=False) == ["3 tui"]
+    app.world.perched()[0].leave()
+    assert here_lines(app.world, utf8=False) == ["2 tui"]
+    app.world.startle()
+    assert here_lines(app.world, utf8=False) == ["nobody about just now"]
+
+
+def test_birds_passing_through_count_while_in_view() -> None:
+    from asciiviary.app import here_lines
+
+    app = make(habitat="bush", time="night")
+    bats = [s for s in app.available() if s.name == "pekapeka"]
+    app.world.spawn(bats[0])
+    seen = set()
+    for _ in range(400):
+        app.world.update(0.1)
+        seen.add(tuple(here_lines(app.world, utf8=False)))
+    assert any(line and "pekapeka" in line[0] for line in seen)

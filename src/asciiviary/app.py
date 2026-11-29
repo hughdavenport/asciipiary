@@ -274,7 +274,7 @@ def help_lines(habitat: Habitat, birds: list[Species], phase: str, utf8: bool = 
 
 def here_lines(world: World, utf8: bool) -> list[str]:
     """Who's in the scene right now, most numerous first."""
-    counts = Counter(b.species.label(utf8) for b in world.birds)
+    counts = Counter(b.species.label(utf8) for b in world.about())
     if not counts:
         return ["nobody about just now"]
     return [f"{n} {label}" for label, n in sorted(counts.items(), key=lambda item: (-item[1], item[0]))]
