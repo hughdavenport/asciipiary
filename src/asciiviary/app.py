@@ -235,7 +235,7 @@ class Aviary:
     def status(self) -> str:
         if not self.show_bar:
             return ""
-        n = len(self.world.birds)
+        n = len(self.world.about())  # the same birds the l list counts
         sep = " · " if self.utf8 else " | "
         weather = self.world.weather
         parts = [

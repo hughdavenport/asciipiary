@@ -160,9 +160,11 @@ def test_u_switches_charset_and_keeps_perched_birds() -> None:
 def test_status_line_shows_scene_bird_count_and_help_hint() -> None:
     app = make(habitat="wetland")
     app.handle_key(ord("1"))
+    assert "0 birds" in app.render()[1]  # still on the way in
+    run(app.world, 12)
     status = app.render()[1]
     assert "wetland" in status
-    assert f"{len(app.world.birds)} bird" in status
+    assert f"{len(app.world.about())} bird" in status and app.world.about()
     assert "?" in status
 
 

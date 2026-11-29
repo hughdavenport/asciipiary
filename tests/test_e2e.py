@@ -3,6 +3,7 @@
 import fcntl
 import os
 import pty
+import re
 import resource
 import select
 import signal
@@ -81,11 +82,11 @@ def test_runs_shows_help_spawns_birds_and_quits_cleanly() -> None:
     try:
         term.pump(1.0)
         assert "? help" in term.text()
-        assert "0 birds" in term.text()
+        assert re.search(r"\b0 birds", term.text())
 
         term.send(b"6")  # a flock of starlings
         term.pump(1.0)
-        assert "0 birds" not in term.text()
+        assert not re.search(r"\b0 birds", term.text())
 
         term.send(b"?")
         term.pump(0.5)

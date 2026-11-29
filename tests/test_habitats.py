@@ -21,12 +21,39 @@ def test_habitat_names_are_unique_and_looked_up() -> None:
     assert {"meadow", "coast", "bush", "wetland", "alpine"} <= set(names)
 
 
-def test_habitats_only_name_real_birds_and_at_most_ten() -> None:
+def test_habitats_only_name_real_birds_and_at_most_ten_at_a_time() -> None:
+    """The 1-9,0 keys cover the birds about at one time of day, so that's what must fit."""
     for h in HABITATS:
-        assert 1 <= len(h.birds) <= 10, h.name
+        assert h.birds, h.name
         for name, weight in h.birds:
             assert species_by_name(name) is not None, (h.name, name)
             assert weight > 0
+        for phase in ("dawn", "day", "dusk", "night"):
+            about = [n for n, _ in h.birds if phase in species_by_name(n).active]  # type: ignore[union-attr]
+            assert 1 <= len(about) <= 10, (h.name, phase, about)
+
+
+@pytest.mark.parametrize("habitat", HABITATS, ids=lambda h: h.name)
+def test_every_scene_has_at_least_two_night_creatures(habitat: object) -> None:
+    night = [n for n, _ in habitat.birds if "night" in species_by_name(n).active]  # type: ignore[attr-defined,union-attr]
+    assert len(night) >= 2, habitat.name  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize(
+    ("name", "home"),
+    [
+        ("pateke", "wetland"),
+        ("puweto", "wetland"),
+        ("oi", "coast"),
+        ("roroa", "alpine"),
+        ("little owl", "meadow"),
+    ],
+)
+def test_more_nocturnal_birds(name: str, home: str) -> None:
+    s = species_by_name(name)
+    assert s is not None and "night" in s.active and "day" not in s.active
+    habitat = by_name(home)
+    assert habitat is not None and name in dict(habitat.birds)
 
 
 def test_every_species_lives_somewhere() -> None:
