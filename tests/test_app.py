@@ -378,3 +378,22 @@ def test_k_turns_the_sky_colours_off_and_on() -> None:
     assert app.render()[0].bg_at(50, 0) != 0
     app.handle_key(ord("?"))
     assert "sky colours" in screen_text(app)
+
+
+def test_start_with_sky_colours_off() -> None:
+    app = make(time="day", sky_colours=False)
+    canvas, _ = app.render()
+    assert all(canvas.bg_at(x, 0) == 0 for x in range(canvas.width))
+    app.handle_key(ord("k"))
+    assert app.render()[0].bg_at(50, 0) != 0
+
+
+def test_screensaver_shows_whos_about_by_default() -> None:
+    app = make(screensaver=300.0)
+    assert app.show_here
+    assert "about in the" in screen_text(app)
+    app.tick(301.0)  # after a shuffle it's still there
+    assert "about in the" in screen_text(app)
+    app.handle_key(ord("l"))
+    assert "about in the" not in screen_text(app)
+    assert not make().show_here

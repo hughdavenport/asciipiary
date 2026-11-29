@@ -36,3 +36,8 @@ def test_screensaver_defaults_to_five_minutes_or_takes_seconds() -> None:
     assert options_from([])["screensaver"] is None
     assert options_from(["--screensaver"])["screensaver"] == 300.0
     assert options_from(["--screensaver", "45"])["screensaver"] == 45.0
+
+
+def test_no_sky_starts_with_sky_colours_off() -> None:
+    assert options_from([])["sky_colours"] is True
+    assert options_from(["--no-sky"])["sky_colours"] is False

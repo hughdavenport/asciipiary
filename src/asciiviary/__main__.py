@@ -81,6 +81,7 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
         metavar="SECONDS",
         help="every 5 minutes (or SECONDS), a random scene, time of day and weather; b hides the status bar",
     )
+    parser.add_argument("--no-sky", action="store_true", help="start with the sky colours off (k toggles)")
     parser.add_argument("--seed", type=int, help="seed for a repeatable scene and birds")
     parser.add_argument("--fps", type=float, default=15.0, help="frames per second (default 15)")
     parser.add_argument("--max-birds", type=int, default=20, help="most birds that turn up by themselves")
@@ -107,6 +108,7 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
         screensaver=max(5.0, args.screensaver) if args.screensaver else None,
         location=args.location,
         live_weather=args.weather == "live",
+        sky_colours=not args.no_sky,
     )
 
 

@@ -66,6 +66,7 @@ class Aviary:
         screensaver: float | None = None,
         location: tuple[float, float] | None = None,
         live: "LiveWeather | None" = None,
+        sky_colours: bool = True,
     ) -> None:
         """`screensaver` is seconds between random changes of scene, time and weather (None: off)."""
         self.seed = seed if seed is not None else random.randrange(1 << 30)
@@ -74,11 +75,11 @@ class Aviary:
         self.width, self.height = width, height
         self.paused = False
         self.show_help = False
-        self.show_here = False  # the list of birds in the scene
+        self.show_here = screensaver is not None  # the list of birds in the scene
         self.speed_index = SPEEDS.index(1.0)
         self.screensaver = screensaver
         self.show_bar = True
-        self.sky_colours = True
+        self.sky_colours = sky_colours
         self.until_shuffle = screensaver or 0.0  # seconds until the screensaver moves on
         self.habitat = habitat_by_name(habitat) or HABITATS[0]
         self.world = World(
