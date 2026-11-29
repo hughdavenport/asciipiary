@@ -7,6 +7,7 @@ without a terminal. run() is the thin curses layer around it.
 import curses
 import random
 import time
+from typing import TYPE_CHECKING
 
 from .canvas import Canvas
 from .habitats import HABITATS, Habitat
@@ -16,6 +17,9 @@ from .scene import Scene
 from .sky import draw_sky, shade
 from .species import DAWN, by_name
 from .world import World
+
+if TYPE_CHECKING:
+    from .live import LiveWeather
 
 ESC = 27
 SPEEDS = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0]
@@ -55,6 +59,8 @@ class Aviary:
         time: str = "cycle",
         day_length: float = 600.0,
         screensaver: bool = False,
+        location: tuple[float, float] | None = None,
+        live: "LiveWeather | None" = None,
     ) -> None:
         """`screensaver` moves to the next scene with each new day, and hides the status bar."""
         self.seed = seed if seed is not None else random.randrange(1 << 30)
@@ -77,6 +83,8 @@ class Aviary:
             weather=weather,
             time=time,
             day_length=day_length,
+            location=location,
+            live=live,
         )
         self.world.show_calls = show_calls
 
@@ -194,7 +202,7 @@ class Aviary:
             "asciiviary",
             self.habitat.name,
             self.world.clock.label(),
-            weather.current.name + (" (fixed)" if weather.fixed else ""),
+            weather.label(),
             f"{n} bird{'' if n == 1 else 's'}",
         ]
         if self.speed != 1.0:

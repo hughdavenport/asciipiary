@@ -1,0 +1,32 @@
+import pytest
+
+from asciiviary.__main__ import options_from
+
+
+def test_defaults_go_nowhere_near_the_network() -> None:
+    opts = options_from([])
+    assert opts["weather"] == "random" and opts["time"] == "cycle"
+    assert opts["location"] is None and not opts["live_weather"]
+
+
+def test_live_means_real_time_daylight_and_weather() -> None:
+    opts = options_from(["--live", "--location", "51.48,0"])
+    assert (opts["time"], opts["weather"], opts["location"]) == ("clock", "live", (51.48, 0.0))
+    assert opts["live_weather"]
+
+
+def test_location_alone_gives_real_daylight_but_no_network() -> None:
+    opts = options_from(["--time", "clock", "--location", "-33.87,151.21"])
+    assert opts["location"] == (-33.87, 151.21)
+    assert not opts["live_weather"]
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [["--live"], ["--weather", "live"], ["--location", "91,0"], ["--location", "nowhere"]],
+)
+def test_live_needs_a_sensible_location(argv: list[str], capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exit_:
+        options_from(argv)
+    assert exit_.value.code == 2
+    assert "location" in capsys.readouterr().err

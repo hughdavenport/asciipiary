@@ -10,10 +10,14 @@ what's likely in the current habitat. Fixed weather stays put.
 import math
 import random
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from .canvas import Canvas
 from .palette import color
 from .scene import Scene
+
+if TYPE_CHECKING:
+    from .live import LiveWeather
 
 
 @dataclass(frozen=True)
@@ -88,8 +92,17 @@ class Drop:
 
 
 class WeatherSystem:
-    def __init__(self, scene: Scene, rng: random.Random, fixed: str | None = None) -> None:
+    def __init__(
+        self,
+        scene: Scene,
+        rng: random.Random,
+        fixed: str | None = None,
+        live: "LiveWeather | None" = None,
+    ) -> None:
+        """`fixed` holds one kind of weather; `live` follows real readings (falling back to wandering)."""
         self.rng = rng
+        self.live = live
+        self.following = live is not None and fixed is None
         self.scene = scene
         self.fixed = fixed is not None
         self.likely: list[Weather] = []
@@ -125,11 +138,13 @@ class WeatherSystem:
         if weather is not None:
             self.current = weather
             self.fixed = True
+            self.following = False
             self._fill_clouds(anywhere=True)
 
     def auto(self) -> None:
-        """Let the weather wander again."""
+        """Let the weather go: follow live readings if there are any, or wander."""
         self.fixed = False
+        self.following = self.live is not None
         self.timer = self._duration()
 
     def next_kind(self) -> None:
@@ -143,6 +158,16 @@ class WeatherSystem:
         self.drops.clear()
         self._fill_clouds(anywhere=True)
 
+    def label(self) -> str:
+        """The weather for the status bar, and where it's coming from."""
+        name = self.current.name
+        if self.fixed:
+            return f"{name} (fixed)"
+        if self.following and self.live is not None:
+            source = {None: "fetching", True: "live", False: "offline"}[self.live.ok]
+            return f"{name} ({source})"
+        return name
+
     @property
     def flashing(self) -> bool:
         return self.flash > 0
@@ -151,7 +176,11 @@ class WeatherSystem:
 
     def update(self, dt: float) -> bool:
         """Move the weather along. Returns True when thunder rolls (which scares birds)."""
-        if not self.fixed:
+        reading = self.live.kind if self.live is not None and self.following else None
+        if reading is not None:
+            if reading != self.current.name and (weather := by_name(reading)):
+                self.current = weather
+        elif not self.fixed:
             self.timer -= dt
             if self.timer <= 0:
                 self._change()

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
 import pytest
 
@@ -75,3 +75,40 @@ def test_skip_works_when_fixed_and_leaves_real_time_for_the_cycle() -> None:
 
 def test_label_shows_the_time_and_phase() -> None:
     assert Clock(mode="fixed", hour=6.25).label() == "06:15 dawn"
+
+
+def test_with_a_location_the_day_follows_real_sunrise_and_sunset() -> None:
+    from datetime import timedelta, timezone
+
+    bst = timezone(timedelta(hours=1))
+    london = (51.48, 0.0)
+    at = {"t": datetime(2026, 6, 21, 21, 0, tzinfo=bst)}
+    clock = Clock(mode="clock", location=london, now=lambda: at["t"])
+    clock.update(0.0)
+    assert clock.phase == "dusk"  # still light at 9pm in midsummer
+    at["t"] = datetime(2026, 6, 21, 4, 30, tzinfo=bst)
+    clock.update(0.0)
+    assert clock.phase == "dawn"
+    at["t"] = datetime(2026, 12, 21, 16, 30, tzinfo=UTC)
+    clock.update(0.0)
+    assert clock.phase == "dusk"  # and dark early in midwinter
+    assert clock.sunrise < clock.sunset
+
+
+def test_without_a_location_sunrise_and_sunset_are_the_usual_hours() -> None:
+    clock = Clock(mode="fixed", hour=12.0)
+    assert (clock.sunrise, clock.sunset) == (6.0, 19.0)
+
+
+def test_skip_follows_the_real_day_too() -> None:
+    from datetime import timedelta, timezone
+
+    clock = Clock(
+        mode="clock",
+        location=(51.48, 0.0),
+        now=lambda: datetime(2026, 6, 21, 12, 0, tzinfo=timezone(timedelta(hours=1))),
+    )
+    clock.update(0.0)
+    clock.skip()
+    assert clock.mode == "cycle" and clock.phase == "dusk"
+    assert clock.hour == pytest.approx(clock.sunset - 0.75, abs=0.01)

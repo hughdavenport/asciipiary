@@ -1,23 +1,50 @@
-"""Time of day: a fast cycle, your real clock, or one fixed part of the day."""
+"""Time of day: a fast cycle, your real clock, or one fixed part of the day.
+
+Without a location, dawn, day, dusk and night start at the usual hours.
+With one, they follow today's real sunrise and sunset there (see solar.py).
+"""
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 
+from .solar import sun_times
 from .species import DAWN, DAY, DUSK, NIGHT
 
-# When each part of the day starts, in hours.
+# When each part of the day starts, in hours, when there's no location.
 STARTS = [(DAWN, 5.0), (DAY, 7.0), (DUSK, 18.0), (NIGHT, 20.0)]
 # Where a fixed time sits within its part of the day.
 MIDDLES = {DAWN: 6.0, DAY: 12.0, DUSK: 19.0, NIGHT: 23.0}
+TWILIGHT = 0.75  # hours either side of sunrise and sunset that count as dawn and dusk
+
+Starts = list[tuple[str, float]]
 
 
-def phase_of(hour: float) -> str:
-    phase = NIGHT
-    for name, start in STARTS:
+def starts_for(sunrise: float, sunset: float) -> Starts:
+    """When each part of the day starts, given sunrise and sunset."""
+    if sunset - sunrise >= 24:
+        return [(DAY, 0.0)]  # midnight sun
+    if sunset <= sunrise:
+        return [(NIGHT, 0.0)]  # polar night
+    return [
+        (DAWN, sunrise - TWILIGHT),
+        (DAY, sunrise + TWILIGHT),
+        (DUSK, sunset - TWILIGHT),
+        (NIGHT, sunset + TWILIGHT),
+    ]
+
+
+def phase_of(hour: float, starts: Starts = STARTS) -> str:
+    phase = starts[-1][0]  # before the first start, it's still last night
+    for name, start in starts:
         if hour >= start:
             phase = name
     return phase
+
+
+def _utc_offset(moment: datetime) -> float:
+    offset = (moment if moment.tzinfo else moment.astimezone()).utcoffset()
+    return offset.total_seconds() / 3600 if offset else 0.0
 
 
 @dataclass
@@ -26,23 +53,52 @@ class Clock:
     hour: float = 6.0  # starts at dawn, so you hear the chorus
     day_length: float = 600.0
     now: Callable[[], datetime] = field(default=datetime.now)
+    location: tuple[float, float] | None = None  # (lat, lon): follow real sunrise and sunset there
+    starts: Starts = field(default_factory=lambda: list(STARTS))
+    _sun_day: date | None = field(default=None, repr=False)
 
     @classmethod
-    def from_option(cls, option: str, day_length: float = 600.0) -> "Clock":
+    def from_option(
+        cls, option: str, day_length: float = 600.0, location: tuple[float, float] | None = None
+    ) -> "Clock":
         """From a --time value: cycle, clock, or dawn/day/dusk/night to stay there."""
-        if option == "cycle":
-            return cls(mode="cycle", day_length=day_length)
-        if option == "clock":
-            clock = cls(mode="clock", day_length=day_length)
-            clock.update(0.0)
-            return clock
-        if option in MIDDLES:
-            return cls(mode="fixed", hour=MIDDLES[option], day_length=day_length)
-        raise ValueError(f"unknown time {option!r}")
+        if option not in ("cycle", "clock", *MIDDLES):
+            raise ValueError(f"unknown time {option!r}")
+        mode = option if option in ("cycle", "clock") else "fixed"
+        clock = cls(mode=mode, day_length=day_length, location=location)
+        clock.update(0.0)
+        if mode == "fixed":
+            clock.hour = clock.middle(option)
+        elif mode == "cycle":
+            clock.hour = dict(clock.starts).get(DAWN, clock.hour)
+        return clock
 
     @property
     def phase(self) -> str:
-        return phase_of(self.hour)
+        return phase_of(self.hour, self.starts)
+
+    @property
+    def sunrise(self) -> float:
+        """The middle of dawn."""
+        hours = dict(self.starts)
+        return (hours.get(DAWN, 5.0) + hours.get(DAY, 7.0)) / 2
+
+    @property
+    def sunset(self) -> float:
+        """The middle of dusk."""
+        hours = dict(self.starts)
+        return (hours.get(DUSK, 18.0) + hours.get(NIGHT, 20.0)) / 2
+
+    def middle(self, phase: str) -> float:
+        """A time in the middle of a part of the day."""
+        if self.location is None or len(self.starts) < 4:
+            return MIDDLES[phase]
+        hours = dict(self.starts)
+        names = [name for name, _ in self.starts]
+        following = hours[names[(names.index(phase) + 1) % len(names)]]
+        if following < hours[phase]:
+            following += 24
+        return ((hours[phase] + following) / 2) % 24
 
     def update(self, dt: float) -> None:
         if self.mode == "cycle":
@@ -50,19 +106,30 @@ class Clock:
         elif self.mode == "clock":
             now = self.now()
             self.hour = now.hour + now.minute / 60 + now.second / 3600
+        if self.location is not None:
+            self._follow_the_sun()
+
+    def _follow_the_sun(self) -> None:
+        """Recompute today's sunrise and sunset, once a day."""
+        assert self.location is not None
+        now = self.now()
+        if now.date() != self._sun_day:
+            self._sun_day = now.date()
+            rise, set_ = sun_times(now.date(), *self.location, utc_offset=_utc_offset(now))
+            self.starts = starts_for(rise, set_)
 
     def skip(self) -> None:
         """Jump to the start of the next part of the day (or its middle, if fixed).
 
         Real time can't be skipped, so the clock switches to the cycle from there.
         """
-        names = [name for name, _ in STARTS]
+        names = [name for name, _ in self.starts]
         following = names[(names.index(self.phase) + 1) % len(names)]
         if self.mode == "fixed":
-            self.hour = MIDDLES[following]
+            self.hour = self.middle(following)
         else:
             self.mode = "cycle"
-            self.hour = dict(STARTS)[following]
+            self.hour = dict(self.starts)[following] % 24
 
     def label(self) -> str:
         minutes = int(self.hour * 60) % (24 * 60)

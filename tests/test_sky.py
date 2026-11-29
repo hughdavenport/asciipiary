@@ -81,3 +81,20 @@ def test_stars_never_shine_through_the_moon() -> None:
                 break
         else:
             raise AssertionError(f"no moon at {hour}")
+
+
+def test_the_suns_arc_follows_real_sunrise_and_sunset() -> None:
+    from datetime import datetime, timedelta, timezone
+
+    scene = Scene(100, 30, utf8=False, rng=random.Random(3))
+    clock = Clock(
+        mode="clock",
+        location=(51.48, 0.0),
+        now=lambda: datetime(2026, 12, 21, 15, 30, tzinfo=timezone(timedelta(hours=0))),
+    )
+    clock.update(0.0)
+    c = Canvas(100, 30)
+    draw_sky(c, scene, clock, WeatherSystem(scene, random.Random(1), fixed="clear"), t=0.0)
+    # A London midwinter afternoon: the sun is about to set, so it's low in the sky.
+    row = next(y for y in range(c.height) if "-- O --" in c.row(y))
+    assert row > scene.horizon_y // 2

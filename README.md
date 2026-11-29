@@ -34,6 +34,26 @@ richer colours; 8-colour ones still work.
 
 Calls float up from the birds as text (`~chirp~`, `*click*`, `*BOOM*`).
 
+## Following real life
+
+```
+uv run asciiviary --live --location -41.29,174.78
+```
+
+`--live` follows today for real: your clock, real sunrise and sunset at that
+location, and the real weather there. The pieces work on their own too:
+
+- `--time clock --location LAT,LON`: real time and daylight. Sunrise and
+  sunset are worked out locally (`solar.py`); **no network**.
+- `--weather live --location LAT,LON`: real weather from
+  [Open-Meteo](https://open-meteo.com) (free, no key). This **does** use the
+  network: every 15 minutes it sends the location, rounded to about a
+  kilometre, over HTTPS to `api.open-meteo.com`, and nothing else. If it can't
+  get through, the weather wanders by itself and the status bar says
+  `offline`. Pressing `w` takes over from the live weather; `a` hands it back.
+
+Nothing touches the network unless you ask for live weather.
+
 ## Keys
 
 | key           | does                                         |

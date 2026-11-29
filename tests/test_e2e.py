@@ -161,3 +161,17 @@ def test_screensaver_has_no_status_bar_and_still_quits() -> None:
     finally:
         code = term.close()
     assert code == 0
+
+
+def test_real_clock_and_daylight_at_a_location_without_any_network() -> None:
+    term = Terminal("--seed", "3", "--time", "clock", "--location", "-33.87,151.21")
+    try:
+        term.pump(1.5)
+        status = term.screen.display[ROWS - 1]
+        assert any(p in status for p in ("dawn", "day", "dusk", "night")), status
+        assert "live" not in status and "fetching" not in status
+        term.send(b"q")
+        term.pump(1.0)
+    finally:
+        code = term.close()
+    assert code == 0

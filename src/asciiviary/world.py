@@ -7,6 +7,7 @@ perch. Sprites are drawn centred on x, in the rows just above y.
 import math
 import random
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from . import events
 from .canvas import Canvas
@@ -16,6 +17,9 @@ from .scene import Perch, Scene
 from .species import DAWN, DAYTIME, Species, by_name
 from .sprites import Sprite, mirror, size
 from .weather import THUNDER, WeatherSystem
+
+if TYPE_CHECKING:
+    from .live import LiveWeather
 
 ARRIVING, PERCHED, LEAVING = "arriving", "perched", "leaving"
 
@@ -172,8 +176,14 @@ class World:
         weather: str = "clear",
         time: str = "day",
         day_length: float = 600.0,
+        location: tuple[float, float] | None = None,
+        live: "LiveWeather | None" = None,
     ) -> None:
-        """`weather` is a kind from weather.py, or "random"; `time` is a --time option (see daylight.py)."""
+        """`weather` is a kind from weather.py, "random", or "live" (following `live`).
+
+        `time` is a --time option (see daylight.py); with a `location`, the day
+        follows real sunrise and sunset there.
+        """
         self.scene = scene
         self.rng = rng
         self.autospawn = autospawn
@@ -188,9 +198,12 @@ class World:
         self.last_dt = 0.0  # length of the latest update, for rules that work per second
         # The weather gets its own random stream, so changing it doesn't change the birds.
         self.weather = WeatherSystem(
-            scene, random.Random(rng.random()), fixed=None if weather == "random" else weather
+            scene,
+            random.Random(rng.random()),
+            fixed=None if weather in ("random", "live") else weather,
+            live=live if weather == "live" else None,
         )
-        self.clock = Clock.from_option(time, day_length=day_length)
+        self.clock = Clock.from_option(time, day_length=day_length, location=location)
 
     # ---- making birds ---------------------------------------------------
 

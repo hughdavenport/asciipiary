@@ -73,10 +73,12 @@ def draw_sky(canvas: Canvas, scene: Scene, clock: Clock, weather: WeatherSystem,
 
     # Where the sun (or moon) is: an arc from one side to the other.
     if phase == NIGHT:
-        frac = ((clock.hour - 20) % 24) / 9  # 8pm to 5am
+        start, end = clock.sunset + 1, clock.sunrise - 1 + 24  # from after dusk to before dawn
+        frac = ((clock.hour - start) % 24) / max(1.0, end - start)
         sprite, c = MOON, color("white")
     else:
-        frac = (clock.hour - 5) / 15  # 5am to 8pm
+        start, end = clock.sunrise - 1, clock.sunset + 1  # from early dawn to late dusk
+        frac = (clock.hour - start) / max(1.0, end - start)
         sprite, c = scene.glyphs.sun, color("orange" if phase in (DAWN, DUSK) else "gold")
     frac = min(1.0, max(0.0, frac))
     sx = 1 + round(frac * max(0, w - len(sprite[0]) - 2))
