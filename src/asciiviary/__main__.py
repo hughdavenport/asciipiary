@@ -75,8 +75,11 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
     )
     parser.add_argument(
         "--screensaver",
-        action="store_true",
-        help="a new scene each day, for leaving it running (b hides the status bar)",
+        type=float,
+        nargs="?",
+        const=60.0,
+        metavar="SECONDS",
+        help="every minute (or SECONDS), a random scene, time of day and weather; b hides the status bar",
     )
     parser.add_argument("--seed", type=int, help="seed for a repeatable scene and birds")
     parser.add_argument("--fps", type=float, default=15.0, help="frames per second (default 15)")
@@ -101,7 +104,7 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
         weather=args.weather,
         time=args.time,
         day_length=max(0.1, args.day_length) * 60,
-        screensaver=args.screensaver,
+        screensaver=max(5.0, args.screensaver) if args.screensaver else None,
         location=args.location,
         live_weather=args.weather == "live",
     )

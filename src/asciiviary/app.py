@@ -10,12 +10,13 @@ import time
 from typing import TYPE_CHECKING
 
 from .canvas import Canvas
+from .daylight import MIDDLES
 from .habitats import HABITATS, Habitat
 from .habitats import by_name as habitat_by_name
 from .palette import NAMES, PALETTE, color
 from .scene import Scene
 from .sky import draw_glows, draw_sky, paint_sky, shade
-from .species import DAWN, by_name
+from .species import by_name
 from .world import World
 
 if TYPE_CHECKING:
@@ -59,11 +60,11 @@ class Aviary:
         weather: str = "random",
         time: str = "cycle",
         day_length: float = 600.0,
-        screensaver: bool = False,
+        screensaver: float | None = None,
         location: tuple[float, float] | None = None,
         live: "LiveWeather | None" = None,
     ) -> None:
-        """`screensaver` moves to the next scene with each new day."""
+        """`screensaver` is seconds between random changes of scene, time and weather (None: off)."""
         self.seed = seed if seed is not None else random.randrange(1 << 30)
         self.rng = random.Random(self.seed)
         self.utf8 = utf8
@@ -73,8 +74,7 @@ class Aviary:
         self.speed_index = SPEEDS.index(1.0)
         self.screensaver = screensaver
         self.show_bar = True
-        self.day_length = day_length
-        self.days_left = day_length  # screensaver with a fixed time: seconds until the next scene
+        self.until_shuffle = screensaver or 0.0  # seconds until the screensaver moves on
         self.habitat = habitat_by_name(habitat) or HABITATS[0]
         self.world = World(
             self._make_scene(),
@@ -174,18 +174,29 @@ class Aviary:
     def tick(self, dt: float) -> None:
         if self.paused:
             return
-        clock = self.world.clock
-        was = clock.phase
         self.world.update(dt * self.speed)
         if self.screensaver:
-            if clock.mode == "fixed":
-                # No dawn ever comes, so count the days out instead.
-                self.days_left -= dt * self.speed
-                if self.days_left <= 0:
-                    self.days_left = self.day_length
-                    self.next_scene()
-            elif was != DAWN and clock.phase == DAWN:
-                self.next_scene()
+            self.until_shuffle -= dt
+            if self.until_shuffle <= 0:
+                self.until_shuffle = self.screensaver
+                self.shuffle()
+
+    def shuffle(self) -> None:
+        """Screensaver: off to a random scene, at a random time of day, in random weather.
+
+        Real time or live weather (--live) are left alone: you asked for those.
+        """
+        rng, world = self.rng, self.world
+        self.habitat = rng.choice([h for h in HABITATS if h is not self.habitat] or HABITATS)
+        for bird in world.birds:
+            bird.leave()
+        world.set_scene(self._make_scene())
+        if not world.weather.following:
+            odds = self.habitat.weather or {"clear": 1.0}
+            world.weather.set(rng.choices(list(odds), weights=list(odds.values()))[0])
+        if world.clock.mode != "clock":
+            world.clock.mode = "fixed"
+            world.clock.hour = world.clock.middle(rng.choice(list(MIDDLES)))
 
     def render(self) -> tuple[Canvas, str]:
         """The picture, and the status line to go under it."""
@@ -219,8 +230,7 @@ class Aviary:
             f"{n} bird{'' if n == 1 else 's'}",
         ]
         if self.screensaver:
-            following = HABITATS[(HABITATS.index(self.habitat) + 1) % len(HABITATS)]
-            parts.append(f"screensaver {'→' if self.utf8 else '->'} {following.name}")
+            parts.append(f"screensaver, next in {max(0, round(self.until_shuffle))}s")
         if self.speed != 1.0:
             parts.append(f"speed x{self.speed:g}")
         if not self.world.show_calls:

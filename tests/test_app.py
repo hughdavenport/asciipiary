@@ -218,28 +218,37 @@ def test_help_lists_the_weather_and_time_keys() -> None:
         assert words in text
 
 
-def test_screensaver_moves_to_the_next_scene_each_new_day() -> None:
-    app = make(screensaver=True, time="cycle", day_length=24.0)  # an hour a second
-    names = [h.name for h in HABITATS]
-    first = names.index(app.habitat.name)
-    seen = []
-    for _ in range(int(24 * 2.5 / 0.25)):  # two and a half days
+def test_screensaver_shuffles_scene_time_and_weather_every_minute() -> None:
+    app = make(screensaver=60.0)
+    seen_scenes, seen_phases, seen_weather = set(), set(), set()
+    for _ in range(40):
         before = app.habitat.name
-        app.tick(0.25)
-        if app.habitat.name != before:
-            seen.append(app.habitat.name)
-            assert app.world.clock.phase == "dawn"  # a new scene starts with a new day
-    assert seen == [names[(first + 1) % len(names)], names[(first + 2) % len(names)]]
+        app.tick(59.0)
+        assert app.habitat.name == before  # not yet
+        app.tick(1.5)
+        assert app.habitat.name != before  # never the same scene twice running
+        weather = app.world.weather
+        assert weather.fixed and weather.current.name in app.habitat.weather
+        assert app.world.clock.mode == "fixed"  # held until the next change
+        seen_scenes.add(app.habitat.name)
+        seen_phases.add(app.world.clock.phase)
+        seen_weather.add(weather.current.name)
+    assert seen_scenes == {h.name for h in HABITATS}
+    assert seen_phases == {"dawn", "day", "dusk", "night"}
+    assert len(seen_weather) >= 4
 
 
-def test_screensaver_with_a_fixed_time_changes_scene_every_day_length() -> None:
-    app = make(screensaver=True, time="night", day_length=30.0)
+def test_screensaver_interval_can_be_set() -> None:
+    app = make(screensaver=10.0)
     start = app.habitat.name
-    app.tick(25.0)
-    assert app.habitat.name == start
-    app.tick(10.0)
+    app.tick(10.5)
     assert app.habitat.name != start
-    assert app.world.clock.phase == "night"
+
+
+def test_screensaver_keeps_live_time_when_asked_for() -> None:
+    app = make(screensaver=60.0, time="clock")
+    app.tick(61.0)
+    assert app.world.clock.mode == "clock"
 
 
 def test_without_screensaver_the_scene_stays_put() -> None:
@@ -252,7 +261,7 @@ def test_without_screensaver_the_scene_stays_put() -> None:
 
 @pytest.mark.parametrize("screensaver", [False, True])
 def test_the_bar_shows_by_default_and_b_toggles_it(screensaver: bool) -> None:
-    app = make(screensaver=screensaver)
+    app = make(screensaver=60.0 if screensaver else None)
     assert "help" in app.render()[1]
     app.handle_key(ord("1"))
     run(app.world, 15)
@@ -273,13 +282,10 @@ def test_help_lists_the_bar_key() -> None:
     assert "status bar" in screen_text(app)
 
 
-def test_the_bar_says_when_its_a_screensaver_and_whats_next() -> None:
-    names = [h.name for h in HABITATS]
-    app = make(screensaver=True, habitat="meadow")
-    following = names[(names.index("meadow") + 1) % len(names)]
-    assert f"screensaver -> {following}" in app.render()[1]
-    app.handle_key(ord("u"))
-    assert f"screensaver → {following}" in app.render()[1]
+def test_the_bar_says_when_its_a_screensaver_and_when_it_changes() -> None:
+    app = make(screensaver=60.0)
+    app.tick(18.0)
+    assert "screensaver, next in 42s" in app.render()[1]
     assert "screensaver" not in make().render()[1]
 
 
