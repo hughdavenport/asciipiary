@@ -366,3 +366,15 @@ def test_the_birds_list_sits_in_the_top_left_corner() -> None:
     canvas, _ = app.render()
     assert canvas.row(0).startswith("+-")  # the box's corner, top left
     assert "1 tui" in canvas.row(1)[:30]
+
+
+def test_k_turns_the_sky_colours_off_and_on() -> None:
+    app = make(time="day")
+    assert app.render()[0].bg_at(50, 0) != 0
+    app.handle_key(ord("k"))
+    canvas, _ = app.render()
+    assert all(canvas.bg_at(x, y) == 0 for y in range(canvas.height) for x in range(canvas.width))
+    app.handle_key(ord("K"))
+    assert app.render()[0].bg_at(50, 0) != 0
+    app.handle_key(ord("?"))
+    assert "sky colours" in screen_text(app)

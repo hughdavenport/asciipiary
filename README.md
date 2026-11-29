@@ -72,6 +72,7 @@ Nothing touches the network unless you ask for live weather.
 | `m`           | hide/show calls                              |
 | `l`           | list the birds here now                      |
 | `b`           | hide/show the status bar                     |
+| `k`           | sky colours on/off                           |
 | `u`           | switch ASCII/UTF-8 live                      |
 | `+` `-`       | faster/slower                                |
 | `p`           | pause                                        |

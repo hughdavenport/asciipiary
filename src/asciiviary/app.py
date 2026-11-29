@@ -40,6 +40,7 @@ CONTROLS = [
     ("m", "mute/show calls"),
     ("l", "list the birds here now"),
     ("b", "show/hide the status bar"),
+    ("k", "sky colours on/off"),
     ("u", "ASCII / UTF-8"),
     ("+ -", "faster / slower"),
     ("p", "pause"),
@@ -77,6 +78,7 @@ class Aviary:
         self.speed_index = SPEEDS.index(1.0)
         self.screensaver = screensaver
         self.show_bar = True
+        self.sky_colours = True
         self.until_shuffle = screensaver or 0.0  # seconds until the screensaver moves on
         self.habitat = habitat_by_name(habitat) or HABITATS[0]
         self.world = World(
@@ -168,6 +170,8 @@ class Aviary:
         elif ch == "l":
             self.show_here = not self.show_here
             self.show_help = False
+        elif ch == "k":
+            self.sky_colours = not self.sky_colours
         elif ch == "b":
             self.show_bar = not self.show_bar
         elif ch == "r":
@@ -216,7 +220,8 @@ class Aviary:
         shade(canvas, world.clock.phase)  # the light changes the land, not the sky
         draw_sky(canvas, scene, world.clock, world.weather, t)
         draw_glows(canvas, scene, world.clock.phase, t)
-        paint_sky(canvas, scene, world.clock, world.weather)
+        if self.sky_colours:
+            paint_sky(canvas, scene, world.clock, world.weather)
         world.weather.draw_front(canvas, t)  # fog, rain, snow, lightning
         world.draw(canvas)
         if self.show_help:
