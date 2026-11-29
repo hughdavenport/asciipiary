@@ -54,6 +54,9 @@ Calls float up from the birds as text (`~chirp~`, `*click*`, `*BOOM*`).
 | `?` `F1`      | help (`Esc` closes)                          |
 | `q`           | quit                                         |
 
+`--screensaver` moves to the next scene at each new dawn and hides the status
+bar, for leaving it running. Keys still work.
+
 ## Hacking on it
 
 Everything lives in `src/asciiviary/`. The parts you're most likely to touch:
