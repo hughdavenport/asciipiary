@@ -57,3 +57,17 @@ def test_trees_never_grow_in_the_water(habitat: Habitat, seed: int) -> None:
         # Roots reach two cells either side of the trunk; the bank sits just outside the water.
         for x0, x1 in ground_water:
             assert cx + 2 < x0 - 1 or cx - 2 > x1, (cx, x0, x1)
+
+
+@pytest.mark.parametrize("utf8", [False, True])
+def test_hills_are_filled_in_enough_to_read_as_land(utf8: bool) -> None:
+    scene = Scene(120, 36, utf8=utf8, rng=random.Random(2))
+    # Count the stipple in the band between the hill tops and the ground, away from trees and water.
+    filled = total = 0
+    for y in range(scene.horizon_y + 1, scene.ground_y - 2):
+        for x in range(scene.width):
+            if (x, y) in scene.solid or scene._wet(x, x):
+                continue
+            total += 1
+            filled += scene.background.chars[y][x] in scene.glyphs.hill_fill
+    assert filled / total >= 0.25

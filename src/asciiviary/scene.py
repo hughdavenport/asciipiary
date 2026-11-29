@@ -127,6 +127,10 @@ HILL_BLOCKS = "▁▂▃▄▅▆▇█"
 # Minimum gap between perches so two perched birds never overlap.
 PERCH_GAP_X, PERCH_GAP_Y = 6, 3
 
+# How much of the land below a ridge gets stipple (0 = bare, 1 = solid). Mountains are rockier.
+HILL_FILL = 0.3
+MOUNTAIN_FILL = 0.45
+
 
 class Scene:
     def __init__(
@@ -186,7 +190,13 @@ class Scene:
             return self.horizon_y - amp * (0.65 * tri(x / span1 + p1) + 0.35 * tri(x / span2 + p2))
 
         self._ridge(
-            top, "grey", "grey", snowline=self.horizon_y - amp * 0.62, peaks=True, density=0.2, solid=True
+            top,
+            "grey",
+            "grey",
+            snowline=self.horizon_y - amp * 0.62,
+            peaks=True,
+            density=MOUNTAIN_FILL,
+            solid=True,
         )
 
     def _ridge(
@@ -196,7 +206,7 @@ class Scene:
         fill_name: str,
         snowline: float = -1,
         peaks: bool = False,
-        density: float = 0.12,
+        density: float = HILL_FILL,
         solid: bool = False,
     ) -> None:
         """Draw a ridge line from `top` (x -> y), with land below it.
