@@ -89,6 +89,17 @@ class Clock:
         hours = dict(self.starts)
         return (hours.get(DUSK, 18.0) + hours.get(NIGHT, 20.0)) / 2
 
+    @property
+    def rate(self) -> float:
+        """How many times faster than real time the day runs (in the cycle)."""
+        return 86400 / self.day_length
+
+    def set_rate(self, rate: float) -> None:
+        """Run the day at `rate` times real time. Real time carries on from now at the new pace."""
+        self.day_length = 86400 / rate
+        if self.mode == "clock" and rate != 1:
+            self.mode = "cycle"
+
     def middle(self, phase: str) -> float:
         """A time in the middle of a part of the day."""
         if self.location is None or len(self.starts) < 4:
@@ -131,6 +142,10 @@ class Clock:
             self.mode = "cycle"
             self.hour = dict(self.starts)[following] % 24
 
-    def label(self) -> str:
+    def label(self, utf8: bool = False) -> str:
+        """ "14:20 day", with how fast time runs when it's not real time: "14:20 day ×3"."""
         minutes = int(self.hour * 60) % (24 * 60)
-        return f"{minutes // 60:02d}:{minutes % 60:02d} {self.phase}"
+        text = f"{minutes // 60:02d}:{minutes % 60:02d} {self.phase}"
+        if self.mode == "cycle":
+            text += f" {'×' if utf8 else 'x'}{self.rate:g}"
+        return text

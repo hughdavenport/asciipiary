@@ -387,11 +387,13 @@ class World:
 
     # ---- per frame --------------------------------------------------------
 
-    def update(self, dt: float) -> None:
+    def update(self, dt: float, clock_dt: float | None = None) -> None:
+        """Move everything on by `dt` seconds; the time of day by `clock_dt`, if given."""
+        clock_dt = min(dt if clock_dt is None else clock_dt, 0.5)
         dt = min(dt, 0.5)  # don't teleport birds after a stall
         self.last_dt = dt
         self.t += dt
-        self.clock.update(dt)
+        self.clock.update(clock_dt)
         if self.weather.update(dt):
             self.startle(THUNDER)
         for bird in list(self.birds):

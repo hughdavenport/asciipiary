@@ -24,7 +24,9 @@ if TYPE_CHECKING:
     from .live import LiveWeather
 
 ESC = 27
-SPEEDS = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0]
+SPEEDS = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0]  # how fast the birds go
+# How fast the day goes, as multiples of real time: 144 is a ten-minute day, 720 a two-minute one.
+TIME_RATES = [1.0, 3.0, 10.0, 30.0, 60.0, 144.0, 288.0, 720.0]
 BIRD_KEYS = "1234567890"  # the current scene's birds, in the order its habitat lists them
 
 # (keys as shown, what they do). Letters work in either case.
@@ -42,7 +44,8 @@ CONTROLS = [
     ("b", "show/hide the status bar"),
     ("k", "sky colours on/off"),
     ("u", "ASCII / UTF-8"),
-    ("+ -", "faster / slower"),
+    ("+ -", "birds faster / slower"),
+    ("[ ]", "time of day slower / faster"),
     ("p", "pause"),
     ("? F1", "this help (Esc closes)"),
     ("q", "quit"),
@@ -67,6 +70,7 @@ class Aviary:
         location: tuple[float, float] | None = None,
         live: "LiveWeather | None" = None,
         sky_colours: bool = True,
+        time_speed: float | None = None,
     ) -> None:
         """`screensaver` is seconds between random changes of scene, time and weather (None: off)."""
         self.seed = seed if seed is not None else random.randrange(1 << 30)
@@ -95,6 +99,8 @@ class Aviary:
             live=live,
         )
         self.world.show_calls = show_calls
+        if time_speed:
+            self.world.clock.set_rate(time_speed)
 
     @property
     def speed(self) -> float:
@@ -153,6 +159,15 @@ class Aviary:
             self.speed_index = min(len(SPEEDS) - 1, self.speed_index + 1)
         elif ch == "-":
             self.speed_index = max(0, self.speed_index - 1)
+        elif ch in "[]":
+            clock = world.clock
+            rate = 1.0 if clock.mode == "clock" else clock.rate
+            faster = [r for r in TIME_RATES if r > rate * 1.01]
+            slower = [r for r in TIME_RATES if r < rate * 0.99]
+            if ch == "]" and faster:
+                clock.set_rate(faster[0])
+            elif ch == "[" and slower:
+                clock.set_rate(slower[-1])
         elif ch == " ":
             world.startle()
         elif ch == "c":
@@ -185,7 +200,7 @@ class Aviary:
     def tick(self, dt: float) -> None:
         if self.paused:
             return
-        self.world.update(dt * self.speed)
+        self.world.update(dt * self.speed, clock_dt=dt)  # bird speed doesn't hurry the day
         if self.screensaver:
             self.until_shuffle -= dt
             if self.until_shuffle <= 0:
@@ -241,7 +256,7 @@ class Aviary:
         parts = [
             "asciiviary",
             self.habitat.name,
-            self.world.clock.label(),
+            self.world.clock.label(self.utf8),
             weather.label(),
             f"{n} bird{'' if n == 1 else 's'}",
         ]

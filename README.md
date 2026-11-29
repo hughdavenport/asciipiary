@@ -23,8 +23,10 @@ richer colours; 8-colour ones still work.
   wanders between neighbouring kinds every few minutes; `--weather rain`
   (or the `w` key) fixes it. Wind blows birds about, bad weather brings fewer
   visitors, and thunder scatters everyone.
-- **Day and night**: a whole day passes in 10 minutes (`--day-length`), or
-  follows your real clock (`--time clock`), or stays put (`--time dusk`). The
+- **Day and night**: a whole day passes in 10 minutes (`--day-length`, or
+  `--time-speed 3` for three times real time; `[` and `]` change it as it runs,
+  without hurrying the birds), or follows your real clock (`--time clock`), or
+  stays put (`--time dusk`). The
   sky is blue by day, glows at dawn and dusk, and goes dark at night, when the
   sun gives way to the moon and stars. Day birds head home at dusk and the
   night creatures come out: ruru, kiwi, kākāpō, kororā, tītī, matuku-hūrepo,
@@ -46,7 +48,8 @@ uv run asciiviary --live --location -41.29,174.78
 location, and the real weather there. The pieces work on their own too:
 
 - `--time clock --location LAT,LON`: real time and daylight. Sunrise and
-  sunset are worked out locally (`solar.py`); **no network**.
+  sunset are worked out locally (`solar.py`); **no network**. Add
+  `--time-speed 3` to start at the real time and run three times faster.
 - `--weather live --location LAT,LON`: real weather from
   [Open-Meteo](https://open-meteo.com) (free, no key). This **does** use the
   network: every 15 minutes it sends the location, rounded to about a
@@ -74,7 +77,8 @@ Nothing touches the network unless you ask for live weather.
 | `b`           | hide/show the status bar                     |
 | `k`           | sky colours on/off                           |
 | `u`           | switch ASCII/UTF-8 live                      |
-| `+` `-`       | faster/slower                                |
+| `+` `-`       | birds faster/slower                          |
+| `[` `]`       | time of day slower/faster (birds unhurried)  |
 | `p`           | pause                                        |
 | `?` `F1`      | help (`Esc` closes)                          |
 | `q`           | quit                                         |

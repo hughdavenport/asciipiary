@@ -63,6 +63,12 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
         "--day-length", type=float, default=10.0, help="minutes for a whole day in the cycle (default 10)"
     )
     parser.add_argument(
+        "--time-speed",
+        type=float,
+        metavar="N",
+        help="the day runs N times faster than real time (e.g. 3); birds aren't hurried. [ and ] change it",
+    )
+    parser.add_argument(
         "--location",
         type=_location,
         metavar="LAT,LON",
@@ -109,6 +115,7 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
         location=args.location,
         live_weather=args.weather == "live",
         sky_colours=not args.no_sky,
+        time_speed=max(1.0, min(10_000.0, args.time_speed)) if args.time_speed else None,
     )
 
 

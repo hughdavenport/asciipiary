@@ -41,3 +41,10 @@ def test_screensaver_defaults_to_five_minutes_or_takes_seconds() -> None:
 def test_no_sky_starts_with_sky_colours_off() -> None:
     assert options_from([])["sky_colours"] is True
     assert options_from(["--no-sky"])["sky_colours"] is False
+
+
+def test_time_speed() -> None:
+    assert options_from([])["time_speed"] is None
+    assert options_from(["--time-speed", "3"])["time_speed"] == 3.0
+    opts = options_from(["--live", "--location", "51.48,0", "--time-speed", "3"])
+    assert (opts["time"], opts["time_speed"]) == ("clock", 3.0)

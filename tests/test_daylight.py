@@ -112,3 +112,24 @@ def test_skip_follows_the_real_day_too() -> None:
     clock.skip()
     assert clock.mode == "cycle" and clock.phase == "dusk"
     assert clock.hour == pytest.approx(clock.sunset - 0.75, abs=0.01)
+
+
+def test_time_can_run_at_any_multiple_of_real_time() -> None:
+    clock = Clock(mode="cycle", hour=12.0)
+    clock.set_rate(3.0)
+    clock.update(60.0)  # a real minute
+    assert clock.hour == pytest.approx(12.05)  # three minutes later
+    assert clock.rate == pytest.approx(3.0)
+
+
+def test_the_default_cycle_is_a_ten_minute_day() -> None:
+    assert Clock.from_option("cycle").rate == pytest.approx(144.0)
+
+
+def test_speeding_up_real_time_carries_on_from_now() -> None:
+    clock = Clock(mode="clock", now=lambda: datetime(2026, 1, 1, 15, 30))
+    clock.update(0.0)
+    clock.set_rate(3.0)
+    assert clock.mode == "cycle" and clock.hour == pytest.approx(15.5)
+    clock.update(600.0)  # ten real minutes, thirty clock minutes
+    assert clock.hour == pytest.approx(16.0)

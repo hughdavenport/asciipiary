@@ -429,3 +429,39 @@ def test_birds_passing_through_count_while_in_view() -> None:
         app.world.update(0.1)
         seen.add(tuple(here_lines(app.world, utf8=False)))
     assert any(line and "pekapeka" in line[0] for line in seen)
+
+
+def test_brackets_change_the_pace_of_the_day_but_not_the_birds() -> None:
+    app = make(time="cycle")
+    app.handle_key(ord("1"))
+    bird = app.world.birds[0]
+    rate = app.world.clock.rate
+    x0 = bird.x
+    app.tick(0.5)
+    step = bird.x - x0
+    app.handle_key(ord("["))
+    assert app.world.clock.rate < rate
+    x1 = bird.x
+    app.tick(0.5)
+    assert bird.x - x1 == pytest.approx(step, rel=0.2)  # birds fly just as fast
+    app.handle_key(ord("]"))
+    app.handle_key(ord("]"))
+    assert app.world.clock.rate > rate
+
+
+def test_plus_and_minus_only_change_the_birds() -> None:
+    app = make(time="cycle")
+    hour = app.world.clock.hour
+    app.handle_key(ord("+"))
+    for _ in range(100):
+        app.tick(0.1)
+    # Ten real seconds of a ten-minute day is 24 minutes, however fast the birds are.
+    assert app.world.clock.hour - hour == pytest.approx(0.4, abs=0.01)
+
+
+def test_status_shows_how_fast_time_runs() -> None:
+    app = make(time="cycle", time_speed=3.0)
+    assert "x3" in app.render()[1]
+    app.handle_key(ord("u"))
+    assert "×3" in app.render()[1]
+    assert "x" not in make(time="clock").world.clock.label()
