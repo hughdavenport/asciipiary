@@ -150,10 +150,13 @@ def test_scene_weather_and_time_flags() -> None:
     assert code == 0
 
 
-def test_screensaver_has_no_status_bar_and_still_quits() -> None:
+def test_b_hides_the_status_bar_and_the_ground_fills_its_place() -> None:
     term = Terminal("--seed", "3", "--screensaver")
     try:
         term.pump(1.5)
+        assert "help" in term.screen.display[ROWS - 1]
+        term.send(b"b")
+        term.pump(0.5)
         assert "help" not in term.screen.display[ROWS - 1]
         assert term.screen.display[ROWS - 1].strip()  # the grass reaches the bottom row
         term.send(b"q")

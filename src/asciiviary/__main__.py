@@ -76,7 +76,7 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
     parser.add_argument(
         "--screensaver",
         action="store_true",
-        help="a new scene each day, and no status bar (keys still work; ? for help)",
+        help="a new scene each day, for leaving it running (b hides the status bar)",
     )
     parser.add_argument("--seed", type=int, help="seed for a repeatable scene and birds")
     parser.add_argument("--fps", type=float, default=15.0, help="frames per second (default 15)")

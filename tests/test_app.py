@@ -1,5 +1,7 @@
 import curses
 
+import pytest
+
 from asciiviary.app import Aviary
 from asciiviary.habitats import HABITATS
 from asciiviary.world import PERCHED
@@ -245,8 +247,24 @@ def test_without_screensaver_the_scene_stays_put() -> None:
     assert app.habitat.name == start
 
 
-def test_screensaver_uses_the_whole_screen() -> None:
-    app = make(screensaver=True)
+@pytest.mark.parametrize("screensaver", [False, True])
+def test_the_bar_shows_by_default_and_b_toggles_it(screensaver: bool) -> None:
+    app = make(screensaver=screensaver)
+    assert "help" in app.render()[1]
+    app.handle_key(ord("1"))
+    run(app.world, 15)
+    perched = app.world.perched()
+    assert perched
+    app.handle_key(ord("b"))
     canvas, status = app.render()
     assert status == ""
-    assert canvas.height == 31
+    assert canvas.height == 30  # the scene doesn't move...
+    assert all(b.state == PERCHED for b in perched)  # ...so nobody loses their perch
+    app.handle_key(ord("B"))
+    assert "help" in app.render()[1]
+
+
+def test_help_lists_the_bar_key() -> None:
+    app = make()
+    app.handle_key(ord("?"))
+    assert "status bar" in screen_text(app)

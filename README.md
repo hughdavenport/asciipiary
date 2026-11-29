@@ -68,14 +68,15 @@ Nothing touches the network unless you ask for live weather.
 | `c`           | chorus: every perched bird sings             |
 | `x`           | clear the sky                                |
 | `m`           | hide/show calls                              |
+| `b`           | hide/show the status bar                     |
 | `u`           | switch ASCII/UTF-8 live                      |
 | `+` `-`       | faster/slower                                |
 | `p`           | pause                                        |
 | `?` `F1`      | help (`Esc` closes)                          |
 | `q`           | quit                                         |
 
-`--screensaver` moves to the next scene at each new dawn and hides the status
-bar, for leaving it running. Keys still work.
+`--screensaver` moves to the next scene at each new dawn, for leaving it
+running. `b` hides the status bar (in any mode) so it's all scenery.
 
 ## Hacking on it
 

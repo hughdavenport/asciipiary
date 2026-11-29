@@ -36,6 +36,7 @@ CONTROLS = [
     ("c", "chorus: everyone sings"),
     ("x", "clear the sky"),
     ("m", "mute/show calls"),
+    ("b", "show/hide the status bar"),
     ("u", "ASCII / UTF-8"),
     ("+ -", "faster / slower"),
     ("p", "pause"),
@@ -62,7 +63,7 @@ class Aviary:
         location: tuple[float, float] | None = None,
         live: "LiveWeather | None" = None,
     ) -> None:
-        """`screensaver` moves to the next scene with each new day, and hides the status bar."""
+        """`screensaver` moves to the next scene with each new day."""
         self.seed = seed if seed is not None else random.randrange(1 << 30)
         self.rng = random.Random(self.seed)
         self.utf8 = utf8
@@ -71,6 +72,7 @@ class Aviary:
         self.show_help = False
         self.speed_index = SPEEDS.index(1.0)
         self.screensaver = screensaver
+        self.show_bar = True
         self.day_length = day_length
         self.days_left = day_length  # screensaver with a fixed time: seconds until the next scene
         self.habitat = habitat_by_name(habitat) or HABITATS[0]
@@ -95,7 +97,8 @@ class Aviary:
     def _make_scene(self) -> Scene:
         # The same seed always lays out the same scene for a given size, so
         # switching charsets keeps every perch where it was.
-        rows = max(1, self.height - (0 if self.screensaver else 1))  # bottom row is the status line
+        # The bottom row is the status bar. Hidden, the ground fills it instead, so the scene never moves.
+        rows = max(1, self.height - 1)
         rng = random.Random(f"{self.seed}-{self.habitat.name}")
         return Scene(self.width, rows, utf8=self.utf8, rng=rng, habitat=self.habitat)
 
@@ -152,6 +155,8 @@ class Aviary:
             world.clear()
         elif ch == "m":
             world.show_calls = not world.show_calls
+        elif ch == "b":
+            self.show_bar = not self.show_bar
         elif ch == "r":
             world.spawn_random()
         elif ch == "u":
@@ -193,7 +198,7 @@ class Aviary:
         return canvas, self.status()
 
     def status(self) -> str:
-        if self.screensaver:
+        if not self.show_bar:
             return ""
         n = len(self.world.birds)
         sep = " · " if self.utf8 else " | "
@@ -283,6 +288,12 @@ def _paint(screen: "curses.window", canvas: Canvas, status: str, attrs: list[int
             except curses.error:
                 pass  # writing the bottom-right cell always "fails"; the text is drawn anyway
     if not status:
+        # No bar: the ground carries on into its row.
+        for x, text, c in canvas.runs(canvas.height - 1):
+            try:
+                screen.addstr(canvas.height, x, text, attrs[c])
+            except curses.error:
+                pass
         return
     try:
         screen.addstr(canvas.height, 0, status.ljust(canvas.width - 1), curses.A_REVERSE)
