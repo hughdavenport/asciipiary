@@ -220,13 +220,15 @@ def test_only_night_birds_turn_up_at_night() -> None:
     import random
 
     from asciiviary.habitats import by_name
+    from asciiviary.species import by_name as species_by_name
 
     bush = Scene(110, 32, utf8=False, rng=random.Random(1), habitat=by_name("bush"))
     world = World(bush, rng=random.Random(2), autospawn=False, time="night")
     for _ in range(200):
         world.spawn_random()
     names = {b.species.name for b in world.birds}
-    assert names and names <= {"morepork", "kiwi"}
+    assert names
+    assert all("night" in species_by_name(n).active for n in names)  # type: ignore[union-attr]
 
 
 def test_day_birds_go_to_bed_when_night_falls(world: World) -> None:
@@ -278,3 +280,31 @@ def test_walkers_stay_on_the_ground_when_the_terminal_grows(world: World) -> Non
         assert bird.target[1] == bigger.ground_y
     run(world, 2)
     assert all(b.y == bigger.ground_y for b in (arriving, leaving) if b in world.birds)
+
+
+def test_loopers_cross_back_and_forth_before_leaving(world: World) -> None:
+    bat = world.spawn(make_species(perches_on=frozenset(), loops=(3, 3), speed=30.0))[0]
+    turns, facing, on_screen_time = 0, bat.facing, 0.0
+    for _ in range(600):
+        world.update(0.1)
+        if bat not in world.birds:
+            break
+        if world.on_screen(bat):
+            on_screen_time += 0.1
+        if bat.facing != facing:
+            turns, facing = turns + 1, bat.facing
+    assert bat not in world.birds
+    assert turns >= 3
+
+
+def test_flutterers_jink_about_more_than_steady_fliers(world: World) -> None:
+    steady = world.spawn(make_species(perches_on=frozenset()))[0]
+    bat = world.spawn(make_species(perches_on=frozenset(), flutter=2.5))[0]
+    spread = {}
+    for bird in (steady, bat):
+        offsets = []
+        for i in range(60):
+            bird.flap = i * 0.37
+            offsets.append(bird.bob())
+        spread[bird] = max(offsets) - min(offsets)
+    assert spread[bat] > spread[steady] * 2

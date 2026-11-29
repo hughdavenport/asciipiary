@@ -51,6 +51,8 @@ class Species:
     active: frozenset[str] = DAYTIME  # times of day it's about
     flightless: bool = False  # walks in along the ground instead of flying
     landing_call: str | None = None  # said on landing, e.g. a splash
+    loops: tuple[int, int] = (0, 0)  # birds that never land: extra passes back and forth before leaving
+    flutter: float = 0.6  # how much it rises and falls in flight
 
     def sprites(self, utf8: bool) -> tuple[list[Sprite], list[Sprite]]:
         """(flight frames, perched frames) for the chosen character set."""
@@ -524,6 +526,60 @@ CATALOGUE: list[Species] = [
         stay=(5.0, 15.0),
         chattiness=0.12,
         hop_chance=0.4,
+    ),
+    # ---- out at night ----
+    Species(
+        name="pekapeka",  # long-tailed bat: not a bird, but it'd be rude to leave it out
+        color="brown",
+        fly=[[" /\\o/\\ "], ["\\_/o\\_/"]],
+        fly_utf8=[[" ╱╲●╱╲ "], ["╲_╱●╲_╱"]],
+        fly_paint=["nnnKnnn"],
+        perch=[["(o)"]],  # never lands
+        calls=("*click click*", "~eek~", "*flutter*"),
+        perches_on=frozenset(),
+        speed=16.0,
+        chattiness=0.15,
+        flock=(1, 3),
+        timid=False,
+        active=NIGHTTIME,
+        loops=(2, 4),
+        flutter=2.2,
+    ),
+    Species(
+        name="kakapo",
+        color="leaf",
+        fly=[[" ,--, ", "(o'o)>", "(%%%%)", " /  \\ "], [" ,--, ", "(o'o)>", "(%%%%)", "  ||  "]],
+        fly_utf8=[[" ,--, ", "(●'●)>", "(▒▒▒▒)", " ╱  ╲ "], [" ,--, ", "(●'●)>", "(▒▒▒▒)", "  ││  "]],
+        fly_paint=[" llll ", "bKkKbk", "lGGGGl", " kkkk "],
+        # The second pose is booming: chest puffed right out.
+        perch=[[" ,--, ", "(o'o)>", "(%%%%)", " /  \\ "], [" ,--, ", "(o'o)>", "(@@@@)", " /  \\ "]],
+        perch_utf8=[[" ,--, ", "(●'●)>", "(▒▒▒▒)", " ╱  ╲ "], [" ,--, ", "(●'●)>", "(▓▓▓▓)", " ╱  ╲ "]],
+        perch_paint=[" llll ", "bKkKbk", "lGGGGl", " kkkk "],
+        calls=("*BOOM*", "*ching*", "~skraark~", "*boom boom*"),
+        perches_on=frozenset({GROUND, ROCK}),
+        speed=2.5,
+        stay=(20.0, 60.0),
+        chattiness=0.12,
+        flightless=True,
+        timid=False,
+        active=NIGHTTIME,
+    ),
+    Species(
+        name="titi",  # sooty shearwater, back from the sea to its burrow
+        color="brown",
+        fly=[["\\__  __/", "   =o>  "], ["__    __", "  \\=o>/ "]],
+        fly_utf8=[["╲__  __╱", "   ≈●>  "], ["__    __", "  ╲≈●>╱ "]],
+        fly_paint=["nnn  nnn", "  nnnkn "],
+        perch=SEABIRD_PERCH,
+        perch_utf8=SEABIRD_PERCH_U,
+        perch_paint=["  nKk", "nnnnn"],
+        calls=("~coo-roo-ah~", "*cackle*", "~kua kua~"),
+        perches_on=frozenset({GROUND, ROCK}),
+        speed=18.0,
+        stay=(15.0, 40.0),
+        chattiness=0.2,
+        flock=(2, 6),
+        active=NIGHTTIME,
     ),
 ]
 

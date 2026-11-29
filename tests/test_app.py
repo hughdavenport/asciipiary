@@ -4,6 +4,7 @@ import pytest
 
 from asciiviary.app import Aviary
 from asciiviary.habitats import HABITATS
+from asciiviary.species import by_name
 from asciiviary.world import PERCHED
 
 from .conftest import run
@@ -28,7 +29,9 @@ def digit(i: int) -> int:
 def test_digit_keys_spawn_the_scenes_birds_in_order() -> None:
     for habitat in HABITATS:
         for i, (name, _) in enumerate(habitat.birds):
-            app = make(habitat=habitat.name)
+            species = by_name(name)
+            assert species is not None
+            app = make(habitat=habitat.name, time="day" if "day" in species.active else "night")
             assert app.handle_key(digit(i))
             assert {b.species.name for b in app.world.birds} == {name}, (habitat.name, i)
 
@@ -278,3 +281,42 @@ def test_the_bar_says_when_its_a_screensaver_and_whats_next() -> None:
     app.handle_key(ord("u"))
     assert f"screensaver → {following}" in app.render()[1]
     assert "screensaver" not in make().render()[1]
+
+
+def test_glow_worms_shine_at_night_only() -> None:
+    from asciiviary.palette import color
+
+    def glowing(time: str) -> int:
+        app = make(habitat="bush", time=time)
+        canvas, _ = app.render()
+        return sum(canvas.color_at(x, y) == color("glow") for x, y in app.world.scene.glows)
+
+    assert glowing("night") >= 3
+    assert glowing("day") == 0
+
+
+def key_for(app: Aviary, name: str) -> int:
+    i = [n for n, _ in app.habitat.birds].index(name)
+    return digit(i)
+
+
+def test_night_creatures_wont_come_out_in_the_day() -> None:
+    app = make(habitat="bush", time="day")
+    app.world.calls.clear()
+    app.handle_key(key_for(app, "kiwi"))
+    assert not app.world.birds
+    assert any("kiwi" in c.text and "dark" in c.text for c in app.world.calls)
+
+
+def test_day_birds_stay_in_bed_at_night() -> None:
+    app = make(habitat="bush", time="night")
+    app.world.calls.clear()
+    app.handle_key(key_for(app, "tui"))
+    assert not app.world.birds
+    assert any("tui" in c.text and "morning" in c.text for c in app.world.calls)
+
+
+def test_night_creatures_come_when_called_at_night() -> None:
+    app = make(habitat="bush", time="night")
+    app.handle_key(key_for(app, "kiwi"))
+    assert {b.species.name for b in app.world.birds} == {"kiwi"}

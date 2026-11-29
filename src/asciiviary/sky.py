@@ -59,6 +59,16 @@ def shade(canvas: Canvas, phase: str) -> None:
             row[x] = lookup.get(c, c)
 
 
+def draw_glows(canvas: Canvas, scene: Scene, phase: str, t: float) -> None:
+    """Glow-worms, lit after dark. Most are on at any moment; a few fade in and out."""
+    if phase != NIGHT:
+        return
+    dot = "∙" if scene.utf8 else "."
+    for x, y in scene.glows:
+        if (x * 31 + y * 17 + int(t * 1.5)) % 5:
+            canvas.put(x, y, dot, color("glow"))
+
+
 def draw_sky(canvas: Canvas, scene: Scene, clock: Clock, weather: WeatherSystem, t: float) -> None:
     """The sun or moon, and stars, into the empty parts of the canvas."""
     phase = clock.phase

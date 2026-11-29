@@ -58,6 +58,7 @@ class Bird:
     pose: int = 0  # which perched frame is showing
     pose_timer: float = 0.0
     flap: float = field(default_factory=random.random)
+    loops_left: int = 0  # passes back across the screen before it really leaves
 
     @property
     def is_leaving(self) -> bool:
@@ -74,6 +75,7 @@ class Bird:
     def leave(self, away_from: float | None = None, side: int | None = None) -> None:
         """Fly off screen. Goes away from `away_from` (an x) if given, else to `side`, else anywhere."""
         if self.is_leaving:
+            self.loops_left = 0  # told to go: no more passes
             return
         if self.perch is not None:
             self.perch.occupant = None
@@ -137,8 +139,18 @@ class Bird:
             if self.species.landing_call:
                 self.world.say(self, self.species.landing_call)
             self.world.landed(self)
+        elif self.loops_left > 0:
+            self._turn_around()
         else:
             self.world.remove(self)
+
+    def _turn_around(self) -> None:
+        """Just off one edge: swing back across for another pass."""
+        self.loops_left -= 1
+        self.exit_side = -self.exit_side
+        scene = self.world.scene
+        out_x = -4.0 if self.exit_side < 0 else scene.width + 4.0
+        self.target = (out_x, self.world.rng.uniform(1, max(2, scene.horizon_y * 0.8)))
 
     def sprite(self, utf8: bool) -> Sprite:
         fly, perch = self.species.sprites(utf8)
@@ -162,7 +174,10 @@ class Bird:
             return 0.0
         tx, ty = self.target
         near = min(1.0, math.hypot(tx - self.x, ty - self.y) / 6)
-        return math.sin(self.flap * 0.9) * 0.6 * near
+        wobble = math.sin(self.flap * 0.9) + (
+            0.5 * math.sin(self.flap * 2.3) if self.species.flutter > 1 else 0
+        )
+        return wobble * self.species.flutter * near
 
 
 class World:
@@ -249,6 +264,7 @@ class World:
                 bird.fly_to(spot)
             else:
                 bird.leave(side=-side)
+                bird.loops_left = rng.randint(*species.loops)
             flock.append(bird)
         self.birds.extend(flock)
         return flock
@@ -284,6 +300,12 @@ class World:
         self.calls.append(Call(int(mid) - len(sound) // 2, self.scene.horizon_y, sound, color("white")))
         for bird in self.birds:
             bird.leave(away_from=mid)
+
+    def hint(self, text: str) -> None:
+        """A message floating up from the middle of the scene."""
+        self.calls.append(
+            Call(max(0, (self.scene.width - len(text)) // 2), self.scene.horizon_y, text, color("white"))
+        )
 
     def chorus(self) -> None:
         """Every perched bird sings at once."""

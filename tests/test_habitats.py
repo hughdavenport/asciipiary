@@ -103,3 +103,29 @@ def test_ascii_and_utf8_layouts_have_the_same_perches(habitat: object, w: int, h
         for u in (False, True)
     ]
     assert spots[0] == spots[1]
+
+
+@pytest.mark.parametrize("habitat", HABITATS, ids=lambda h: h.name)
+def test_every_scene_has_night_life(habitat: object) -> None:
+    night_owls = [
+        name
+        for name, _ in habitat.birds  # type: ignore[attr-defined]
+        if (s := species_by_name(name)) is not None and "night" in s.active
+    ]
+    assert night_owls, habitat.name  # type: ignore[attr-defined]
+
+
+def test_new_night_creatures_are_about() -> None:
+    for name in ("pekapeka", "kakapo", "titi"):
+        s = species_by_name(name)
+        assert s is not None and "night" in s.active and "day" not in s.active, name
+
+
+def test_glow_worms_live_under_the_bush_ferns() -> None:
+    bush = Scene(110, 32, utf8=False, rng=random.Random(1), habitat=by_name("bush"))
+    assert len(bush.glows) >= 5
+    for x, y in bush.glows:
+        assert bush.horizon_y <= y < bush.ground_y  # low down, on the banks
+        assert (x, y) not in bush.solid  # not inside a tree or rock
+    meadow = Scene(110, 32, utf8=False, rng=random.Random(1), habitat=by_name("meadow"))
+    assert not meadow.glows

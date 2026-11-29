@@ -33,6 +33,7 @@ PALETTE: dict[str, tuple[int, bool, int]] = {
     "night grey": (0, True, 238),
     "night white": (7, False, 250),
     "night blue": (4, False, 17),
+    "glow": (6, True, 87),  # glow-worms
 }
 
 NAMES = list(PALETTE)

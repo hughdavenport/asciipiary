@@ -14,7 +14,7 @@ from .habitats import HABITATS, Habitat
 from .habitats import by_name as habitat_by_name
 from .palette import PALETTE, color
 from .scene import Scene
-from .sky import draw_sky, shade
+from .sky import draw_glows, draw_sky, shade
 from .species import DAWN, by_name
 from .world import World
 
@@ -131,8 +131,14 @@ class Aviary:
             i = BIRD_KEYS.index(ch)
             birds = self.habitat.birds
             species = by_name(birds[i][0]) if i < len(birds) else None
-            if species is not None:
+            if species is None:
+                pass
+            elif world.clock.phase in species.active:
                 world.spawn(species)
+            elif "night" in species.active:
+                world.hint(f"{species.name} only comes out after dark")
+            else:
+                world.hint(f"{species.name} is asleep till morning")
         elif ch == "s":
             self.next_scene()
         elif ch == "w":
@@ -191,6 +197,7 @@ class Aviary:
         scene.draw_animated(canvas, t)  # water
         shade(canvas, world.clock.phase)  # the light changes the land, not the sky
         draw_sky(canvas, scene, world.clock, world.weather, t)
+        draw_glows(canvas, scene, world.clock.phase, t)
         world.weather.draw_front(canvas, t)  # fog, rain, snow, lightning
         world.draw(canvas)
         if self.show_help:

@@ -152,6 +152,7 @@ class Scene:
         self.waters: list[Water] = []
         self.tree_xs: list[int] = []  # trunk centre of each tree
         self.solid: set[tuple[int, int]] = set()  # cells covered by trees, ferns and rocks
+        self.glows: list[tuple[int, int]] = []  # glow-worms on the banks, lit at night (see sky.py)
         self.ground_y = height - 1
         self.horizon_y = max(1, int(height * 0.6))
         # Small terminals get a cut-down version of each scene.
@@ -162,6 +163,7 @@ class Scene:
         else:
             self.habitat.build(self)
         self._settle_perches()
+        self.glows = [g for g in self.glows if g not in self.solid]  # later trees may cover some
 
     # ---- pieces for habitats to build with --------------------------------
 
@@ -413,6 +415,11 @@ class Scene:
         for y in range(top + len(crown), self.ground_y):
             self._solid(cx, y, self.glyphs.pole, color("brown"))
         self._add_perch(cx, top, TREE, f"fern{cx}")
+        # Titiwai: glow-worms in the damp bank around the fern's foot.
+        for x in range(cx - 5, cx + 6):
+            for y in (self.ground_y - 1, self.ground_y - 2):
+                if 0 <= x < self.width and (x, y) not in self.solid and self.rng.random() < 0.3:
+                    self.glows.append((x, y))
 
     def rock(self, cx: int, width: int, height: int) -> None:
         """A boulder sitting on the ground (or in the shallows)."""
