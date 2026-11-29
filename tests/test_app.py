@@ -82,7 +82,9 @@ def test_help_toggles_and_lists_this_scenes_birds_with_their_keys() -> None:
     text = screen_text(app)
     assert "bush" in text
     for i, (name, _) in enumerate(app.world.scene.habitat.birds):
-        assert f"[{chr(digit(i))}] {name}" in text
+        species = by_name(name)
+        assert species is not None
+        assert f"[{chr(digit(i))}] {species.label(utf8=False)}" in text
     app.handle_key(ord("?"))
     assert "bellbird" not in screen_text(app)
     app.handle_key(curses.KEY_F1)
@@ -326,3 +328,32 @@ def test_night_creatures_come_when_called_at_night() -> None:
     app = make(habitat="bush", time="night")
     app.handle_key(key_for(app, "kiwi"))
     assert {b.species.name for b in app.world.birds} == {"kiwi"}
+
+
+def test_help_shows_names_with_macrons_only_in_utf8() -> None:
+    app = make(habitat="bush")
+    app.handle_key(ord("?"))
+    assert "kereru (NZ pigeon)" in screen_text(app)
+    app.handle_key(ord("u"))
+    assert "kererū (NZ pigeon)" in screen_text(app)
+
+
+def test_l_lists_the_birds_here_now() -> None:
+    app = make(habitat="bush")
+    app.handle_key(ord("l"))
+    assert "nobody about" in screen_text(app)
+    app.handle_key(ord("1"))  # tui
+    app.handle_key(ord("3"))  # kereru
+    app.handle_key(ord("3"))
+    text = screen_text(app)
+    assert "1 tui" in text
+    assert "2 kereru (NZ pigeon)" in text
+    app.handle_key(ord("l"))
+    assert "kereru (NZ pigeon)" not in screen_text(app)
+
+
+def test_hints_use_the_proper_name() -> None:
+    app = make(habitat="bush", time="day", utf8=True)
+    app.world.calls.clear()
+    app.handle_key(key_for(app, "kakapo"))
+    assert any("kākāpō" in c.text for c in app.world.calls)

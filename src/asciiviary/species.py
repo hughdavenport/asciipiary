@@ -14,6 +14,7 @@ the animation, so keep the coloured parts in the same place across frames.
 In call text, "~" becomes a music note when running with --utf8.
 """
 
+import unicodedata
 from dataclasses import dataclass
 
 from .sprites import Sprite
@@ -51,14 +52,32 @@ class Species:
     active: frozenset[str] = DAYTIME  # times of day it's about
     flightless: bool = False  # walks in along the ground instead of flying
     landing_call: str | None = None  # said on landing, e.g. a splash
+    maori: str | None = None  # its Māori name, with macrons (they're dropped in ASCII mode)
+    english: str | None = None  # its English name
     loops: tuple[int, int] = (0, 0)  # birds that never land: extra passes back and forth before leaving
     flutter: float = 0.6  # how much it rises and falls in flight
+
+    def label(self, utf8: bool) -> str:
+        """How it's named on screen: "kererū (NZ pigeon)", or "kereru (NZ pigeon)" in ASCII."""
+        main = self.maori or self.english or self.name
+        text = f"{main} ({self.english})" if self.maori and self.english and self.english != main else main
+        return text if utf8 else plain(text)
+
+    def short(self, utf8: bool) -> str:
+        """Just the first name: "kererū"."""
+        text = self.maori or self.english or self.name
+        return text if utf8 else plain(text)
 
     def sprites(self, utf8: bool) -> tuple[list[Sprite], list[Sprite]]:
         """(flight frames, perched frames) for the chosen character set."""
         if utf8:
             return self.fly_utf8 or self.fly, self.perch_utf8 or self.perch
         return self.fly, self.perch
+
+
+def plain(text: str) -> str:
+    """Drop accents and macrons: "kākāpō" -> "kakapo"."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
 
 
 # ---- shapes shared by several birds -------------------------------------------
@@ -84,6 +103,7 @@ CATALOGUE: list[Species] = [
     # ---- meadow and farmland ----
     Species(
         name="sparrow",
+        english="sparrow",
         color="brown",
         fly=SONG_FLY,
         fly_utf8=SONG_FLY_U,
@@ -99,6 +119,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="fantail",
+        maori="pīwakawaka",
+        english="fantail",
         color="dark",
         fly=[[" \\\\ ", "{(o>"], [" __ ", "{(o>"]],
         fly_utf8=[[" ⌄⌄ ", "{(•>"], [" ⁀⁀ ", "{(•>"]],
@@ -115,6 +137,7 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="tui",
+        maori="tūī",
         color="navy",
         fly=[["  \\\\ ", "=((o>", "   * "], ["  __ ", "=((o>", "   * "]],
         fly_utf8=[["  ⌄⌄ ", "≈((●>", "   ✻ "], ["  ⁀⁀ ", "≈((●>", "   ✻ "]],
@@ -132,6 +155,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="kereru",
+        maori="kererū",
+        english="NZ pigeon",
         color="leaf",
         fly=[["  \\\\\\  ", "==(##o>"], ["  ___  ", "==(##o>"]],
         fly_utf8=[["  ⌄⌄⌄  ", "≈≈(██●>"], ["  ⁀⁀⁀  ", "≈≈(██●>"]],
@@ -149,6 +174,7 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="duck",
+        english="mallard",
         color="grey",
         fly=[["  \\\\  ", "~~(.)>", "  //  "], ["      ", "~~(.)>", "      "]],
         fly_utf8=[["  ⌄⌄  ", "≈≈(•)>", "  ⁀⁀  "], ["      ", "≈≈(•)>", "      "]],
@@ -165,6 +191,7 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="starling",
+        english="starling",
         color="purple",
         fly=[["\\/"], ["~~"]],
         fly_utf8=[["⌄⌄"], ["⁀⁀"]],
@@ -181,6 +208,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="harrier",
+        maori="kāhu",
+        english="harrier",
         color="brown",
         fly=[["\\___   ___/", "    \\o>/   "], ["___     ___", "   \\_o>/   "]],
         fly_utf8=[["╲___   ___╱", "    ╲●>╱   "], ["___     ___", "   ╲_●>╱   "]],
@@ -195,6 +224,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="kingfisher",
+        maori="kōtare",
+        english="kingfisher",
         color="cyan",
         fly=[["  \\\\  ", "==(o=="], ["  __  ", "==(o=="]],
         fly_utf8=[["  ⌄⌄  ", "≈≈(●══"], ["  ⁀⁀  ", "≈≈(●══"]],
@@ -211,6 +242,7 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="pukeko",
+        maori="pūkeko",
         color="navy",
         fly=[["  (o>", "<(##)", " / \\ "], ["  (o>", "<(##)", "  |  "]],
         fly_utf8=[["  (●>", "<(▓▓)", " ╱ ╲ "], ["  (●>", "<(▓▓)", "  │  "]],
@@ -228,6 +260,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="morepork",
+        maori="ruru",
+        english="morepork",
         color="brown",
         fly=[["\\_(O,O)_/"], ["_/(O,O)\\_"]],
         fly_utf8=[["╲_(●,●)_╱"], ["_╱(●,●)╲_"]],
@@ -246,6 +280,8 @@ CATALOGUE: list[Species] = [
     # ---- coast ----
     Species(
         name="red-billed gull",
+        maori="tarāpunga",
+        english="red-billed gull",
         color="white",
         fly=[["\\_   _/", "  \\o>/ "], ["       ", "~~\\o>~~"]],
         fly_utf8=[["╲_   _╱", "  ╲●>╱ "], ["       ", "≈≈╲●>≈≈"]],
@@ -262,6 +298,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="black-backed gull",
+        maori="karoro",
+        english="black-backed gull",
         color="white",
         fly=[["\\__   __/", "   \\o>/  "], ["         ", "~~~\\o>~~~"]],
         fly_utf8=[["╲__   __╱", "   ╲●>╱  "], ["         ", "≈≈≈╲●>≈≈≈"]],
@@ -278,6 +316,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="oystercatcher",
+        maori="tōrea",
+        english="oystercatcher",
         color="dark",
         fly=[["  \\\\  ", "==(o--"], ["  __  ", "==(o--"]],
         fly_utf8=[["  ⌄⌄  ", "≈≈(●──"], ["  ⁀⁀  ", "≈≈(●──"]],
@@ -294,6 +334,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="shag",
+        maori="kawau",
+        english="shag",
         color="dark",
         fly=[["  \\\\  ", "==(o> "], ["  __  ", "==(o> "]],
         fly_utf8=[["  ⌄⌄  ", "≈≈(●> "], ["  ⁀⁀  ", "≈≈(●> "]],
@@ -311,6 +353,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="gannet",
+        maori="tākapu",
+        english="gannet",
         color="white",
         fly=[["\\___ ___/", "   =o>   "], ["___   ___", "   =o>   "]],
         fly_utf8=[["╲___ ___╱", "   ≈●>   "], ["___   ___", "   ≈●>   "]],
@@ -327,6 +371,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="korora",
+        maori="kororā",
+        english="little penguin",
         color="blue",
         fly=[[" (o>", "/(_)", " ^^ "], [" (o>", "\\(_)", "^  ^"]],
         fly_utf8=[[" (●>", "╱(_)", " ʌʌ "], [" (●>", "╲(_)", "ʌ  ʌ"]],
@@ -346,6 +392,8 @@ CATALOGUE: list[Species] = [
     # ---- bush ----
     Species(
         name="bellbird",
+        maori="korimako",
+        english="bellbird",
         color="olive",
         fly=SONG_FLY,
         fly_utf8=SONG_FLY_U,
@@ -361,6 +409,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="tomtit",
+        maori="miromiro",
+        english="tomtit",
         color="dark",
         fly=SONG_FLY,
         fly_utf8=SONG_FLY_U,
@@ -377,6 +427,7 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="kaka",
+        maori="kākā",
         color="olive",
         fly=PARROT_FLY,
         fly_utf8=PARROT_FLY_U,
@@ -393,6 +444,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="falcon",
+        maori="kārearea",
+        english="falcon",
         color="dark",
         fly=[["\\_   ", "==\\o>"], [" _/  ", "==/o>"]],
         fly_utf8=[["╲_   ", "══╲●>"], [" _╱  ", "══╱●>"]],
@@ -407,6 +460,7 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="kiwi",
+        maori="kiwi",
         color="brown",
         fly=[[" .--.    ", "(%%%%)o__", " /  \\    "], [" .--.    ", "(%%%%)o__", "  ||     "]],
         fly_utf8=[[" .--.    ", "(▒▒▒▒)●__", " ╱  ╲    "], [" .--.    ", "(▒▒▒▒)●__", "  ││     "]],
@@ -426,6 +480,8 @@ CATALOGUE: list[Species] = [
     # ---- wetland ----
     Species(
         name="black swan",
+        maori="kakīānau",
+        english="black swan",
         color="dark",
         fly=[["   \\\\\\    ", "~~~(##)o=="], ["   ___    ", "~~~(##)o=="]],
         fly_utf8=[["   ⌄⌄⌄    ", "≈≈≈(██)●══"], ["   ⁀⁀⁀    ", "≈≈≈(██)●══"]],
@@ -445,6 +501,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="heron",
+        maori="matuku moana",
+        english="white-faced heron",
         color="grey",
         fly=[["  \\\\\\\\  ", "==(##o--"], ["  ____  ", "==(##o--"]],
         fly_utf8=[["  ⌄⌄⌄⌄  ", "≈≈(▓▓●──"], ["  ⁀⁀⁀⁀  ", "≈≈(▓▓●──"]],
@@ -460,6 +518,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="bittern",
+        maori="matuku-hūrepo",
+        english="bittern",
         color="brown",
         fly=[["  \\\\\\\\  ", "==(##o--"], ["  ____  ", "==(##o--"]],
         fly_utf8=[["  ⌄⌄⌄⌄  ", "≈≈(▓▓●──"], ["  ⁀⁀⁀⁀  ", "≈≈(▓▓●──"]],
@@ -478,6 +538,7 @@ CATALOGUE: list[Species] = [
     # ---- alpine ----
     Species(
         name="kea",
+        maori="kea",
         color="olive",
         fly=PARROT_FLY,
         fly_utf8=PARROT_FLY_U,
@@ -496,6 +557,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="rock wren",
+        maori="pīwauwau",
+        english="rock wren",
         color="olive",
         fly=[["v>"], ["~>"]],
         fly_utf8=[["⌄>"], ["⁀>"]],
@@ -513,6 +576,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="pipit",
+        maori="pīhoihoi",
+        english="pipit",
         color="brown",
         fly=SONG_FLY,
         fly_utf8=SONG_FLY_U,
@@ -530,6 +595,8 @@ CATALOGUE: list[Species] = [
     # ---- out at night ----
     Species(
         name="pekapeka",  # long-tailed bat: not a bird, but it'd be rude to leave it out
+        maori="pekapeka",
+        english="long-tailed bat",
         color="brown",
         fly=[[" /\\o/\\ "], ["\\_/o\\_/"]],
         fly_utf8=[[" ╱╲●╱╲ "], ["╲_╱●╲_╱"]],
@@ -547,6 +614,7 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="kakapo",
+        maori="kākāpō",
         color="leaf",
         fly=[[" ,--, ", "(o'o)>", "(%%%%)", " /  \\ "], [" ,--, ", "(o'o)>", "(%%%%)", "  ||  "]],
         fly_utf8=[[" ,--, ", "(●'●)>", "(▒▒▒▒)", " ╱  ╲ "], [" ,--, ", "(●'●)>", "(▒▒▒▒)", "  ││  "]],
@@ -566,6 +634,8 @@ CATALOGUE: list[Species] = [
     ),
     Species(
         name="titi",  # sooty shearwater, back from the sea to its burrow
+        maori="tītī",
+        english="sooty shearwater",
         color="brown",
         fly=[["\\__  __/", "   =o>  "], ["__    __", "  \\=o>/ "]],
         fly_utf8=[["╲__  __╱", "   ≈●>  "], ["__    __", "  ╲≈●>╱ "]],

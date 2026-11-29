@@ -2,7 +2,7 @@
 
 asciiquarium, but birds. A little New Zealand nature scene for your
 terminal. Birds fly in, perch, call out, and leave; the weather changes;
-the day turns to night and the night birds come out.
+the day turns to night and the night creatures come out.
 
 ```
 uv run asciiviary                    # plain ASCII
@@ -17,7 +17,7 @@ richer colours; 8-colour ones still work.
 ## What's going on
 
 - **Five scenes**: meadow, coast, bush, wetland, alpine, each with its own
-  birds (27 species in all) and its own likely weather. Small terminals get a
+  birds (30 species in all, by their Māori and English names) and its own likely weather. Small terminals get a
   compact version of each scene.
 - **Weather**: clear, cloudy, windy, rain, storm, snow, fog. By default it
   wanders between neighbouring kinds every few minutes; `--weather rain`
@@ -25,9 +25,11 @@ richer colours; 8-colour ones still work.
   visitors, and thunder scatters everyone.
 - **Day and night**: a whole day passes in 10 minutes (`--day-length`), or
   follows your real clock (`--time clock`), or stays put (`--time dusk`). The
-  sun and moon cross the sky, stars come out, and the light changes. Day birds
-  head home at dusk; morepork, kiwi, kororā and bittern come out at night. Dawn
-  brings a chorus.
+  sky is blue by day, glows at dawn and dusk, and goes dark at night, when the
+  sun gives way to the moon and stars. Day birds head home at dusk and the
+  night creatures come out: ruru, kiwi, kākāpō, kororā, tītī, matuku-hūrepo,
+  pekapeka (bats), and glow-worms under the ferns. Night creatures won't come
+  out in daylight, nor day birds at night. Dawn brings a chorus.
 - **Birds react to each other**: a harrier or falcon overhead sends timid
   birds scrambling; a bossy bird (tui, kākā, kea, black-backed gull...) landing
   in a tree chases smaller species off it; flocks arrive and leave together.
@@ -68,6 +70,7 @@ Nothing touches the network unless you ask for live weather.
 | `c`           | chorus: every perched bird sings             |
 | `x`           | clear the sky                                |
 | `m`           | hide/show calls                              |
+| `l`           | list the birds here now                      |
 | `b`           | hide/show the status bar                     |
 | `u`           | switch ASCII/UTF-8 live                      |
 | `+` `-`       | faster/slower                                |

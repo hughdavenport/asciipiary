@@ -55,3 +55,23 @@ def test_kereru_has_a_white_front_and_green_back() -> None:
     belly = [paint[i] for i, ch in enumerate(body) if ch == "#"]
     assert belly and set(belly) == {"w"}
     assert PAINT[paint[1]] == "leaf"
+
+
+def test_maori_names_with_macrons_and_english_alongside() -> None:
+    def label(name: str, utf8: bool) -> str:
+        s = by_name(name)
+        assert s is not None
+        return s.label(utf8)
+
+    assert label("kereru", utf8=True) == "kererū (NZ pigeon)"
+    assert label("kereru", utf8=False) == "kereru (NZ pigeon)"
+    assert label("tui", utf8=True) == "tūī"
+    assert label("kakapo", utf8=True) == "kākāpō"
+    assert label("fantail", utf8=True) == "pīwakawaka (fantail)"
+    assert label("sparrow", utf8=True) == "sparrow"
+
+
+@pytest.mark.parametrize("s", CATALOGUE, ids=lambda s: s.name)
+def test_every_label_is_plain_ascii_in_ascii_mode(s: Species) -> None:
+    assert s.label(utf8=False).isascii()
+    assert s.label(utf8=True)

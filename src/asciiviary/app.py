@@ -7,6 +7,7 @@ without a terminal. run() is the thin curses layer around it.
 import curses
 import random
 import time
+from collections import Counter
 from typing import TYPE_CHECKING
 
 from .canvas import Canvas
@@ -37,6 +38,7 @@ CONTROLS = [
     ("c", "chorus: everyone sings"),
     ("x", "clear the sky"),
     ("m", "mute/show calls"),
+    ("l", "list the birds here now"),
     ("b", "show/hide the status bar"),
     ("u", "ASCII / UTF-8"),
     ("+ -", "faster / slower"),
@@ -71,6 +73,7 @@ class Aviary:
         self.width, self.height = width, height
         self.paused = False
         self.show_help = False
+        self.show_here = False  # the list of birds in the scene
         self.speed_index = SPEEDS.index(1.0)
         self.screensaver = screensaver
         self.show_bar = True
@@ -117,9 +120,10 @@ class Aviary:
         """React to a key press. Returns False when it's time to quit."""
         if key in (ord("?"), curses.KEY_F1):
             self.show_help = not self.show_help
+            self.show_here = False
             return True
         if key == ESC:
-            self.show_help = False
+            self.show_help = self.show_here = False
             return True
         if not 0 <= key < 256:
             return True
@@ -136,9 +140,9 @@ class Aviary:
             elif world.clock.phase in species.active:
                 world.spawn(species)
             elif "night" in species.active:
-                world.hint(f"{species.name} only comes out after dark")
+                world.hint(f"{species.short(self.utf8)} only comes out after dark")
             else:
-                world.hint(f"{species.name} is asleep till morning")
+                world.hint(f"{species.short(self.utf8)} is asleep till morning")
         elif ch == "s":
             self.next_scene()
         elif ch == "w":
@@ -161,6 +165,9 @@ class Aviary:
             world.clear()
         elif ch == "m":
             world.show_calls = not world.show_calls
+        elif ch == "l":
+            self.show_here = not self.show_here
+            self.show_help = False
         elif ch == "b":
             self.show_bar = not self.show_bar
         elif ch == "r":
@@ -213,7 +220,9 @@ class Aviary:
         world.weather.draw_front(canvas, t)  # fog, rain, snow, lightning
         world.draw(canvas)
         if self.show_help:
-            draw_help(canvas, self.habitat, self.utf8)
+            draw_box(canvas, "asciiviary keys", help_lines(self.habitat, self.utf8), self.utf8)
+        elif self.show_here:
+            draw_box(canvas, f"about in the {self.habitat.name}", here_lines(world, self.utf8), self.utf8)
         return canvas, self.status()
 
     def status(self) -> str:
@@ -241,37 +250,48 @@ class Aviary:
         return (" " + sep.join(parts))[: self.width - 1]
 
 
-def help_lines(habitat: Habitat) -> list[str]:
+def help_lines(habitat: Habitat, utf8: bool = False) -> list[str]:
     lines = [f"Birds of the {habitat.name}:"]
     for key, (name, _) in zip(BIRD_KEYS, habitat.birds, strict=False):
         species = by_name(name)
+        if species is None:
+            continue
         notes = []
-        if species and species.flock[1] > 1:
+        if species.flock[1] > 1:
             notes.append("flock")
-        if species and "day" not in species.active:
+        if "day" not in species.active:
             notes.append("night")
-        lines.append(f"  [{key}] {name}" + (f"  ({', '.join(notes)})" if notes else ""))
+        lines.append(f"  [{key}] {species.label(utf8)}" + (f"  ({', '.join(notes)})" if notes else ""))
     lines += ["", "Everything else:"]
     lines += [f"  {keys:<6} {what}" for keys, what in CONTROLS]
     return lines
 
 
-def draw_help(canvas: Canvas, habitat: Habitat, utf8: bool) -> None:
+def here_lines(world: World, utf8: bool) -> list[str]:
+    """Who's in the scene right now, most numerous first."""
+    counts = Counter(b.species.label(utf8) for b in world.birds)
+    if not counts:
+        return ["nobody about just now"]
+    return [f"{n} {label}" for label, n in sorted(counts.items(), key=lambda item: (-item[1], item[0]))]
+
+
+def draw_box(canvas: Canvas, title: str, lines: list[str], utf8: bool) -> None:
     """A box in the middle of the screen. Clipped (but harmless) on tiny terminals."""
-    lines = help_lines(habitat)
-    inner = max(len(line) for line in lines) + 2
+    inner = max(len(title) + 4, max(len(line) for line in lines) + 2)
     w, h = inner + 2, len(lines) + 2
     x0, y0 = max(0, (canvas.width - w) // 2), max(0, (canvas.height - h) // 2)
     tl, tr, bl, br, hz, vt = "┌┐└┘─│" if utf8 else "++++-|"
     border, text = color("white"), color("default")
-    title = " asciiviary keys "
-    top = tl + title.center(inner, hz) + tr
-    canvas.text(x0, y0, top, border)
+    canvas.text(x0, y0, tl + f" {title} ".center(inner, hz) + tr, border)
     for i, line in enumerate(lines, start=1):
         canvas.text(x0, y0 + i, vt, border)
         canvas.text(x0 + 1, y0 + i, (" " + line).ljust(inner), text)
         canvas.text(x0 + w - 1, y0 + i, vt, border)
     canvas.text(x0, y0 + h - 1, bl + hz * inner + br, border)
+    # Boxes sit on the terminal's own background, not the sky's.
+    for y in range(y0, y0 + h):
+        for x in range(x0, x0 + w):
+            canvas.put_bg(x, y, 0)
 
 
 # ---- curses ------------------------------------------------------------------
