@@ -222,7 +222,8 @@ class Aviary:
         if self.show_help:
             draw_box(canvas, "asciiviary keys", help_lines(self.habitat, self.utf8), self.utf8)
         elif self.show_here:
-            draw_box(canvas, f"about in the {self.habitat.name}", here_lines(world, self.utf8), self.utf8)
+            title = f"about in the {self.habitat.name}"
+            draw_box(canvas, title, here_lines(world, self.utf8), self.utf8, corner=True)
         return canvas, self.status()
 
     def status(self) -> str:
@@ -275,11 +276,17 @@ def here_lines(world: World, utf8: bool) -> list[str]:
     return [f"{n} {label}" for label, n in sorted(counts.items(), key=lambda item: (-item[1], item[0]))]
 
 
-def draw_box(canvas: Canvas, title: str, lines: list[str], utf8: bool) -> None:
-    """A box in the middle of the screen. Clipped (but harmless) on tiny terminals."""
+def draw_box(canvas: Canvas, title: str, lines: list[str], utf8: bool, corner: bool = False) -> None:
+    """A box in the middle of the screen, or tucked into the top-left corner.
+
+    Clipped (but harmless) on tiny terminals.
+    """
     inner = max(len(title) + 4, max(len(line) for line in lines) + 2)
     w, h = inner + 2, len(lines) + 2
-    x0, y0 = max(0, (canvas.width - w) // 2), max(0, (canvas.height - h) // 2)
+    if corner:
+        x0, y0 = 0, 0
+    else:
+        x0, y0 = max(0, (canvas.width - w) // 2), max(0, (canvas.height - h) // 2)
     tl, tr, bl, br, hz, vt = "┌┐└┘─│" if utf8 else "++++-|"
     border, text = color("white"), color("default")
     canvas.text(x0, y0, tl + f" {title} ".center(inner, hz) + tr, border)

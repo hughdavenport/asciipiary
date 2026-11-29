@@ -357,3 +357,12 @@ def test_hints_use_the_proper_name() -> None:
     app.world.calls.clear()
     app.handle_key(key_for(app, "kakapo"))
     assert any("kākāpō" in c.text for c in app.world.calls)
+
+
+def test_the_birds_list_sits_in_the_top_left_corner() -> None:
+    app = make(habitat="bush")
+    app.handle_key(ord("1"))
+    app.handle_key(ord("l"))
+    canvas, _ = app.render()
+    assert canvas.row(0).startswith("+-")  # the box's corner, top left
+    assert "1 tui" in canvas.row(1)[:30]
