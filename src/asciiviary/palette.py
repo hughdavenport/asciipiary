@@ -34,15 +34,16 @@ PALETTE: dict[str, tuple[int, bool, int]] = {
     "night white": (7, False, 250),
     "night blue": (4, False, 17),
     "glow": (6, True, 87),  # glow-worms
-    # Sky backgrounds (see sky.py). Bold means nothing for a background.
-    "sky high": (4, False, 32),
-    "sky day": (4, False, 74),
+    # Sky backgrounds (see sky.py): kept muted, so the birds stand out against them.
+    # Bold means nothing for a background.
+    "sky high": (4, False, 24),
+    "sky day": (4, False, 67),
     "sky dusk": (4, False, 60),
-    "sky pink": (5, False, 132),
-    "sky glow": (5, False, 173),
-    "sky night": (0, False, 17),
-    "sky grey": (0, False, 244),
-    "sky storm": (0, False, 239),
+    "sky pink": (5, False, 96),
+    "sky glow": (5, False, 95),
+    "sky night": (0, False, 233),
+    "sky grey": (0, False, 239),
+    "sky storm": (0, False, 237),
     "sky flash": (7, False, 231),
 }
 
