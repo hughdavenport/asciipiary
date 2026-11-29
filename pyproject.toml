@@ -1,5 +1,5 @@
 [project]
-name = "aviary"
+name = "asciiviary"
 version = "0.1.0"
 description = "An ASCII aviary for your terminal: birds fly in, perch, sing, and scatter."
 readme = "README.md"
@@ -10,7 +10,7 @@ requires-python = "==3.13.9"
 dependencies = []
 
 [project.scripts]
-aviary = "aviary.__main__:main"
+asciiviary = "asciiviary.__main__:main"
 
 [dependency-groups]
 dev = [

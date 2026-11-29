@@ -2,11 +2,11 @@ import random
 
 import pytest
 
-from aviary.canvas import Canvas
-from aviary.palette import color
-from aviary.scene import Scene
-from aviary.weather import KINDS, Weather, WeatherSystem, by_name
-from aviary.world import LEAVING, PERCHED, World
+from asciiviary.canvas import Canvas
+from asciiviary.palette import color
+from asciiviary.scene import Scene
+from asciiviary.weather import KINDS, Weather, WeatherSystem, by_name
+from asciiviary.world import LEAVING, PERCHED, World
 
 from .conftest import make_species, run
 

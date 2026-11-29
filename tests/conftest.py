@@ -2,9 +2,9 @@ import random
 
 import pytest
 
-from aviary.scene import Scene
-from aviary.species import Species
-from aviary.world import World
+from asciiviary.scene import Scene
+from asciiviary.species import Species
+from asciiviary.world import World
 
 
 def make_species(**overrides: object) -> Species:

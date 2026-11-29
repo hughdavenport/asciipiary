@@ -1,8 +1,8 @@
 import pytest
 
-from aviary.palette import PAINT, PALETTE
-from aviary.species import CATALOGUE, Species, by_name
-from aviary.sprites import size
+from asciiviary.palette import PAINT, PALETTE
+from asciiviary.species import CATALOGUE, Species, by_name
+from asciiviary.sprites import size
 
 
 def test_names_are_unique_and_looked_up() -> None:

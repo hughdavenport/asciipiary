@@ -1,4 +1,4 @@
-from aviary.canvas import Canvas
+from asciiviary.canvas import Canvas
 
 
 def test_new_canvas_is_blank() -> None:

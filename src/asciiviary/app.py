@@ -172,7 +172,7 @@ class Aviary:
         sep = " · " if self.utf8 else " | "
         weather = self.world.weather
         parts = [
-            "aviary",
+            "asciiviary",
             self.habitat.name,
             self.world.clock.label(),
             weather.current.name + (" (fixed)" if weather.fixed else ""),
@@ -211,7 +211,7 @@ def draw_help(canvas: Canvas, habitat: Habitat, utf8: bool) -> None:
     x0, y0 = max(0, (canvas.width - w) // 2), max(0, (canvas.height - h) // 2)
     tl, tr, bl, br, hz, vt = "┌┐└┘─│" if utf8 else "++++-|"
     border, text = color("white"), color("default")
-    title = " aviary keys "
+    title = " asciiviary keys "
     top = tl + title.center(inner, hz) + tr
     canvas.text(x0, y0, top, border)
     for i, line in enumerate(lines, start=1):

@@ -1,6 +1,6 @@
-from aviary.canvas import Canvas
-from aviary.scene import Scene
-from aviary.world import ARRIVING, LEAVING, PERCHED, World
+from asciiviary.canvas import Canvas
+from asciiviary.scene import Scene
+from asciiviary.world import ARRIVING, LEAVING, PERCHED, World
 
 from .conftest import make_species, run
 
@@ -191,7 +191,7 @@ def test_landing_call_is_said_on_touchdown(world: World) -> None:
 
 
 def test_paint_masks_colour_each_cell(world: World) -> None:
-    from aviary.palette import color
+    from asciiviary.palette import color
 
     bird = world.spawn(make_species(color="leaf", perch=[["(##)"]], perch_paint=[".ww."], chattiness=0.0))[0]
     run(world, 20)
@@ -219,7 +219,7 @@ def test_random_birds_come_from_the_habitat(world: World) -> None:
 def test_only_night_birds_turn_up_at_night() -> None:
     import random
 
-    from aviary.habitats import by_name
+    from asciiviary.habitats import by_name
 
     bush = Scene(110, 32, utf8=False, rng=random.Random(1), habitat=by_name("bush"))
     world = World(bush, rng=random.Random(2), autospawn=False, time="night")
@@ -230,7 +230,7 @@ def test_only_night_birds_turn_up_at_night() -> None:
 
 
 def test_day_birds_go_to_bed_when_night_falls(world: World) -> None:
-    from aviary.daylight import Clock
+    from asciiviary.daylight import Clock
 
     birds = [world.spawn(make_species())[0] for _ in range(4)]
     run(world, SETTLE)
@@ -245,7 +245,7 @@ def test_day_birds_go_to_bed_when_night_falls(world: World) -> None:
 def test_the_dawn_chorus_is_louder_than_the_day() -> None:
     import random
 
-    from aviary.daylight import Clock
+    from asciiviary.daylight import Clock
 
     counts = {}
     for phase in ("dawn", "day"):

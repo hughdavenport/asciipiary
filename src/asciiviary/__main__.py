@@ -10,7 +10,7 @@ from .weather import KINDS
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        prog="aviary",
+        prog="asciiviary",
         description="An ASCII aviary: birds fly in, perch, sing, and scatter. Press ? for keys.",
     )
     parser.add_argument("-u", "--utf8", action="store_true", help="use Unicode characters for nicer scenery")

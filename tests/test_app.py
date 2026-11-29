@@ -1,8 +1,8 @@
 import curses
 
-from aviary.app import Aviary
-from aviary.habitats import HABITATS
-from aviary.world import PERCHED
+from asciiviary.app import Aviary
+from asciiviary.habitats import HABITATS
+from asciiviary.world import PERCHED
 
 from .conftest import run
 

@@ -1,11 +1,11 @@
 import random
 
-from aviary.canvas import Canvas
-from aviary.daylight import Clock
-from aviary.palette import color
-from aviary.scene import Scene
-from aviary.sky import draw_sky, shade
-from aviary.weather import WeatherSystem
+from asciiviary.canvas import Canvas
+from asciiviary.daylight import Clock
+from asciiviary.palette import color
+from asciiviary.scene import Scene
+from asciiviary.sky import draw_sky, shade
+from asciiviary.weather import WeatherSystem
 
 
 def sky_at(hour: float, weather: str = "clear") -> Canvas:

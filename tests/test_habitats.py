@@ -2,12 +2,12 @@ import random
 
 import pytest
 
-from aviary.canvas import Canvas
-from aviary.habitats import HABITATS, by_name
-from aviary.scene import Scene
-from aviary.species import CATALOGUE
-from aviary.species import by_name as species_by_name
-from aviary.world import World
+from asciiviary.canvas import Canvas
+from asciiviary.habitats import HABITATS, by_name
+from asciiviary.scene import Scene
+from asciiviary.species import CATALOGUE
+from asciiviary.species import by_name as species_by_name
+from asciiviary.world import World
 
 SIZES = [(220, 60), (100, 30), (80, 24), (60, 18), (40, 12), (24, 8), (12, 5), (1, 1)]
 

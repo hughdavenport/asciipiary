@@ -1,4 +1,4 @@
-from aviary.sprites import mirror, size
+from asciiviary.sprites import mirror, size
 
 
 def test_mirror_reverses_and_swaps_directional_chars() -> None:

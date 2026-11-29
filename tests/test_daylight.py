@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytest
 
-from aviary.daylight import Clock, phase_of
+from asciiviary.daylight import Clock, phase_of
 
 
 @pytest.mark.parametrize(

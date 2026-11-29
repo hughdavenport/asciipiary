@@ -1,74 +1,114 @@
-# aviary
+# asciiviary
 
-asciiquarium, but birds. A little nature scene for your terminal: trees, a
-power line, a pond, hills, drifting clouds. Birds fly in, perch, call out,
-and leave. They also react to each other:
-
-- a **harrier** overhead sends every timid bird scrambling, away from it
-- a **tui** landing in a tree chases off smaller birds of other species there
-  (any bird with higher `bossiness` does this, on trees and on the wire)
-- **flocks** (starlings, ducks, sparrows) arrive together and leave together
-- **space** claps: everyone scatters
-
-Calls float up from the birds as text (`~chirp~`, `*click*`, `quack`).
+asciiquarium, but birds. A little New Zealand nature scene for your
+terminal. Birds fly in, perch, call out, and leave; the weather changes;
+the day turns to night and the night birds come out.
 
 ```
-uv run aviary            # plain ASCII
-uv run aviary --utf8     # Unicode scenery and birds (♪ calls, ♣ trees, ▁▂▃ hills)
-uv run aviary --help     # --seed, --fps, --max-birds, --no-spawn, --mute
+uv run asciiviary                    # plain ASCII
+uv run asciiviary --utf8             # Unicode scenery and birds (♪ calls, ♣ trees, ▁▂▃ hills)
+uv run asciiviary --scene coast --weather storm --time night
+uv run asciiviary --help             # all the options
 ```
 
-Press `?` or `F1` in the app for the keys. Pure stdlib (`curses`); no runtime dependencies.
+Pure stdlib (`curses`); no runtime dependencies. 256-colour terminals get
+richer colours; 8-colour ones still work.
+
+## What's going on
+
+- **Five scenes**: meadow, coast, bush, wetland, alpine, each with its own
+  birds (27 species in all) and its own likely weather. Small terminals get a
+  compact version of each scene.
+- **Weather**: clear, cloudy, windy, rain, storm, snow, fog. By default it
+  wanders between neighbouring kinds every few minutes; `--weather rain`
+  (or the `w` key) fixes it. Wind blows birds about, bad weather brings fewer
+  visitors, and thunder scatters everyone.
+- **Day and night**: a whole day passes in 10 minutes (`--day-length`), or
+  follows your real clock (`--time clock`), or stays put (`--time dusk`). The
+  sun and moon cross the sky, stars come out, and the light changes. Day birds
+  head home at dusk; morepork, kiwi, kororā and bittern come out at night. Dawn
+  brings a chorus.
+- **Birds react to each other**: a harrier or falcon overhead sends timid
+  birds scrambling; a bossy bird (tui, kākā, kea, black-backed gull...) landing
+  in a tree chases smaller species off it; flocks arrive and leave together.
+
+Calls float up from the birds as text (`~chirp~`, `*click*`, `*BOOM*`).
 
 ## Keys
 
-| key            | does                                                                    |
-| -------------- | ----------------------------------------------------------------------- |
-| `s f t k d w h` | sparrow, fantail, tui, kererū, duck, starlings, harrier                  |
-| `r`            | a random bird                                                           |
-| `space`        | clap: everyone scatters                                                 |
-| `c`            | chorus: every perched bird sings                                        |
-| `x`            | clear the sky                                                           |
-| `m`            | hide/show calls                                                         |
-| `u`            | switch ASCII/UTF-8 live                                                 |
-| `+` `-`        | faster/slower                                                           |
-| `p`            | pause                                                                   |
-| `?` `F1`       | help (`Esc` closes)                                                     |
-| `q`            | quit                                                                    |
+| key           | does                                         |
+| ------------- | -------------------------------------------- |
+| `1`-`9`, `0`  | call in one of this scene's birds (see `?`)  |
+| `r`           | a random bird                                |
+| `s`           | next scene                                   |
+| `w`           | next weather (and keep it)                   |
+| `a`           | weather goes back to changing by itself      |
+| `t`           | skip to dawn / day / dusk / night            |
+| `space`       | clap: everyone scatters                      |
+| `c`           | chorus: every perched bird sings             |
+| `x`           | clear the sky                                |
+| `m`           | hide/show calls                              |
+| `u`           | switch ASCII/UTF-8 live                      |
+| `+` `-`       | faster/slower                                |
+| `p`           | pause                                        |
+| `?` `F1`      | help (`Esc` closes)                          |
+| `q`           | quit                                         |
 
 ## Hacking on it
 
-Everything lives in `src/aviary/`. The parts you're most likely to touch:
+Everything lives in `src/asciiviary/`. The parts you're most likely to touch:
 
 | file          | what's in it                                                                 |
 | ------------- | ---------------------------------------------------------------------------- |
-| `species.py`  | **the bird catalogue.** Add a `Species` to `CATALOGUE` and it gets a key, shows in help, and turns up at random. |
-| `events.py`   | **how birds react to each other.** Plain functions in `LANDING_RULES` / `TICK_RULES`. |
-| `scene.py`    | the backdrop. `ASCII` / `UTF8` `Glyphs` restyle it; `_build()` lays it out.     |
-| `palette.py`  | named colours.                                                               |
+| `species.py`  | **the bird catalogue**: sprites, paint masks, calls, behaviour.             |
+| `habitats.py` | **the scenes**: a build recipe, which birds visit, what weather is likely.  |
+| `weather.py`  | **kinds of weather** and how they change, fall and blow.                    |
+| `events.py`   | **how birds react to each other**: plain functions in two lists.            |
+| `scene.py`    | landscape pieces (hills, trees, sea, rocks...) and the glyphs they use.     |
+| `sky.py`      | sun, moon, stars, and how colours shade through the day.                    |
+| `daylight.py` | the clock.                                                                   |
+| `palette.py`  | named colours (8- and 256-colour) and the paint-mask letters.               |
 | `world.py`    | bird state machine (arriving → perched → leaving), spawning, calls.          |
 | `app.py`      | keys, help box, status line, the curses loop.                                |
 
 ### A new bird
 
-Sprites face **right** (they're mirrored automatically), spaces are
-transparent, and every frame of an animation must be the same size:
+Add a `Species` to `CATALOGUE`, then list it in a habitat's `birds` so it
+turns up. Sprites face **right** (they're mirrored automatically), spaces are
+transparent, and every frame of an animation must be the same size. A paint
+mask colours the sprite cell by cell, using the letters in `palette.PAINT`:
 
 ```python
 Species(
-    name="pukeko",
-    key="o",  # anything not in app.RESERVED_KEYS or already used
-    color="blue",  # a palette.PALETTE name
-    fly=[[" \\\\ ", "=(o>"], [" __ ", "=(o>"]],
-    perch=[["(o>", "/ \\"]],  # extra frames show up now and then (blinks, head turns)
-    calls=("~skraark~",),  # "~" becomes ♪ in UTF-8 mode
-    perches_on=frozenset({GROUND, WATER}),
-    bossiness=2,
+    name="takahe",
+    color="blue",
+    fly=[["  (o>", "<(##)", " / \\ "], ["  (o>", "<(##)", "  |  "]],  # walking frames
+    perch=[["  (o>", "<(##)", " / \\ "]],
+    perch_paint=["  Brr", "GBBBB", " r r "],  # blue head, red beak, green back, red legs
+    calls=("*oomf*", "~coo-eet~"),
+    perches_on=frozenset({GROUND}),
+    flightless=True,
+    speed=3.0,
 )
 ```
 
-See the `Species` dataclass for the rest (`speed`, `stay`, `flock`,
-`hop_chance`, `timid`, `predator`, `weight`, UTF-8 sprite overrides).
+See the `Species` dataclass for the rest (`stay`, `flock`, `hop_chance`,
+`timid`, `predator`, `bossiness`, `active`, `landing_call`, UTF-8 sprites).
+
+### A new scene
+
+```python
+def river(s):
+    s.hills(height=0.15)
+    s.ground()
+    s.lake(int(s.width * 0.3), int(s.width * 0.7), rows=2)
+    s.trees(0, int(s.width * 0.25), count=1 if s.compact else 2)
+
+
+HABITATS.append(
+    Habitat("river", river, birds=(("duck", 2.0), ("heron", 1.0)), weather={"clear": 2, "rain": 1})
+)
+```
 
 ### A new reaction
 

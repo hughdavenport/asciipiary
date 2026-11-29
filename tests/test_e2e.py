@@ -30,7 +30,7 @@ class Terminal:
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
         env = dict(os.environ, TERM="xterm-256color", LANG="C.UTF-8", LC_ALL="C.UTF-8")
         self.proc = subprocess.Popen(
-            [sys.executable, "-m", "aviary", *args],
+            [sys.executable, "-m", "asciiviary", *args],
             stdin=slave,
             stdout=slave,
             stderr=slave,
@@ -121,7 +121,7 @@ def test_resizing_the_terminal_redraws_to_fit() -> None:
             term.pump(1.0)
             assert term.proc.poll() is None, f"crashed at {cols}x{rows}"
             lines = term.screen.display
-            assert "aviary" in lines[rows - 1], f"status line not on the last row at {cols}x{rows}"
+            assert "asciiviary" in lines[rows - 1], f"status line not on the last row at {cols}x{rows}"
             # The ground spans the full new width.
             assert len(lines[rows - 2].rstrip()) == cols, (cols, rows, lines[rows - 2])
         term.send(b"q")

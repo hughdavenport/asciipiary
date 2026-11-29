@@ -3,9 +3,9 @@ from collections import defaultdict
 
 import pytest
 
-from aviary.canvas import Canvas
-from aviary.habitats import HABITATS, Habitat
-from aviary.scene import Scene
+from asciiviary.canvas import Canvas
+from asciiviary.habitats import HABITATS, Habitat
+from asciiviary.scene import Scene
 
 
 @pytest.mark.parametrize("utf8", [False, True])
