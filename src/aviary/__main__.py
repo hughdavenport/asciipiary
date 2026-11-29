@@ -4,6 +4,7 @@ import locale
 import os
 
 from .app import run
+from .habitats import HABITATS
 
 
 def main() -> None:
@@ -12,6 +13,9 @@ def main() -> None:
         description="An ASCII aviary: birds fly in, perch, sing, and scatter. Press ? for keys.",
     )
     parser.add_argument("-u", "--utf8", action="store_true", help="use Unicode characters for nicer scenery")
+    parser.add_argument(
+        "--scene", choices=[h.name for h in HABITATS], default="meadow", help="where to start (s cycles)"
+    )
     parser.add_argument("--seed", type=int, help="seed for a repeatable scene and birds")
     parser.add_argument("--fps", type=float, default=15.0, help="frames per second (default 15)")
     parser.add_argument("--max-birds", type=int, default=20, help="most birds that turn up by themselves")
@@ -30,6 +34,7 @@ def main() -> None:
             autospawn=not args.no_spawn,
             max_birds=args.max_birds,
             show_calls=not args.mute,
+            habitat=args.scene,
         )
     except KeyboardInterrupt:
         pass

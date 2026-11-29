@@ -25,12 +25,23 @@ class Canvas:
         for i, ch in enumerate(s):
             self.put(x + i, y, ch, color)
 
-    def sprite(self, x: int, y: int, rows: Sequence[str], color: int = 0) -> None:
-        """Draw a multi-row sprite with (x, y) as its top-left. Spaces are see-through."""
+    def sprite(
+        self,
+        x: int,
+        y: int,
+        rows: Sequence[str],
+        color: int = 0,
+        colors: Sequence[Sequence[int]] | None = None,
+    ) -> None:
+        """Draw a multi-row sprite with (x, y) as its top-left. Spaces are see-through.
+
+        `colors`, if given, has a colour for each cell and overrides `color`.
+        """
         for dy, line in enumerate(rows):
             for dx, ch in enumerate(line):
                 if ch != " ":
-                    self.put(x + dx, y + dy, ch, color)
+                    c = colors[dy][dx] if colors and dy < len(colors) and dx < len(colors[dy]) else color
+                    self.put(x + dx, y + dy, ch, c)
 
     def blit(self, other: "Canvas") -> None:
         """Copy another canvas of the same size over this one."""

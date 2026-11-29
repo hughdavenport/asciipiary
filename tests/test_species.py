@@ -1,35 +1,57 @@
-from aviary.app import RESERVED_KEYS
-from aviary.palette import PALETTE
-from aviary.species import CATALOGUE, by_key
+import pytest
+
+from aviary.palette import PAINT, PALETTE
+from aviary.species import CATALOGUE, Species, by_name
 from aviary.sprites import size
 
 
-def test_keys_are_unique_and_do_not_clash_with_controls() -> None:
-    keys = [s.key for s in CATALOGUE]
-    assert len(keys) == len(set(keys))
-    assert not set(keys) & RESERVED_KEYS
-
-
-def test_lookup_by_key() -> None:
+def test_names_are_unique_and_looked_up() -> None:
+    names = [s.name for s in CATALOGUE]
+    assert len(names) == len(set(names))
     for s in CATALOGUE:
-        assert by_key(s.key) is s
-    assert by_key("?") is None
+        assert by_name(s.name) is s
+    assert by_name("dodo") is None
 
 
-def test_sprites_are_sane_in_both_charsets() -> None:
-    for s in CATALOGUE:
-        assert s.color in PALETTE, s.name
-        for utf8 in (False, True):
-            fly, perch = s.sprites(utf8)
-            assert fly and perch, s.name
-            for frame in fly + perch:
-                w, h = size(frame)
-                assert 1 <= w <= 12 and 1 <= h <= 3, (s.name, frame)
-            # Every frame of an animation is the same size, so birds don't wobble.
-            assert len({size(f) for f in fly}) == 1, s.name
-            assert len({size(f) for f in perch}) == 1, s.name
+@pytest.mark.parametrize("s", CATALOGUE, ids=lambda s: s.name)
+def test_sprites_are_sane_in_both_charsets(s: Species) -> None:
+    assert s.color in PALETTE
+    sizes = {}
+    for utf8 in (False, True):
+        fly, perch = s.sprites(utf8)
+        assert fly and perch
+        for frame in fly + perch:
+            w, h = size(frame)
+            assert 1 <= w <= 12 and 1 <= h <= 4, frame
+        # Every frame of an animation is the same size, so birds don't wobble.
+        assert len({size(f) for f in fly}) == 1
+        assert len({size(f) for f in perch}) == 1
+        sizes[utf8] = (size(fly[0]), size(perch[0]))
+    # UTF-8 sprites match the ASCII ones, so one paint mask fits both.
+    assert sizes[True] == sizes[False]
 
 
-def test_there_is_a_predator_and_a_flocking_bird() -> None:
+@pytest.mark.parametrize("s", CATALOGUE, ids=lambda s: s.name)
+def test_paint_masks_fit_their_sprites_and_use_known_colours(s: Species) -> None:
+    for mask, frames in ((s.fly_paint, s.fly), (s.perch_paint, s.perch)):
+        if mask is None:
+            continue
+        assert size(mask) == size(frames[0])
+        assert set("".join(mask)) <= set(PAINT) | {" ", "."}, mask
+
+
+def test_the_catalogue_has_the_behaviours_the_world_relies_on() -> None:
     assert any(s.predator for s in CATALOGUE)
     assert any(s.flock[1] > 1 for s in CATALOGUE)
+    assert any(s.flightless for s in CATALOGUE)
+    assert any("night" in s.active and "day" not in s.active for s in CATALOGUE)
+
+
+def test_kereru_has_a_white_front_and_green_back() -> None:
+    kereru = by_name("kereru")
+    assert kereru is not None and kereru.perch_paint is not None
+    body = kereru.perch[0][1]  # "((##)"
+    paint = kereru.perch_paint[1]
+    belly = [paint[i] for i, ch in enumerate(body) if ch == "#"]
+    assert belly and set(belly) == {"w"}
+    assert PAINT[paint[1]] == "leaf"

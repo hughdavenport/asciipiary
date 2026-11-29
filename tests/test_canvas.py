@@ -52,3 +52,10 @@ def test_blit_copies_another_canvas() -> None:
     assert c.color_at(2, 0) == 3
     c.put(0, 0, "q")
     assert bg.row(0) == "xyz"
+
+
+def test_sprite_can_colour_each_cell() -> None:
+    c = Canvas(3, 1)
+    c.sprite(0, 0, ["a b"], colors=[[1, 2, 3]])
+    assert c.row(0) == "a b"
+    assert [c.color_at(x, 0) for x in range(3)] == [1, 0, 3]

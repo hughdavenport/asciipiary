@@ -4,6 +4,7 @@ from collections import defaultdict
 import pytest
 
 from aviary.canvas import Canvas
+from aviary.habitats import HABITATS, Habitat
 from aviary.scene import Scene
 
 
@@ -47,11 +48,12 @@ def test_perches_are_on_something() -> None:
         assert scene.background.chars[p.y][p.x] != " ", p
 
 
-@pytest.mark.parametrize("seed", range(40))
-def test_trees_never_grow_in_the_pond(seed: int) -> None:
-    scene = Scene(100, 30, utf8=False, rng=random.Random(seed))
-    assert scene.pond is not None
-    x0, x1 = scene.pond
+@pytest.mark.parametrize("habitat", HABITATS, ids=lambda h: h.name)
+@pytest.mark.parametrize("seed", range(20))
+def test_trees_never_grow_in_the_water(habitat: Habitat, seed: int) -> None:
+    scene = Scene(100, 30, utf8=False, rng=random.Random(seed), habitat=habitat)
+    ground_water = [(x0, x1) for w in scene.waters for y, x0, x1 in w.rows if y >= scene.ground_y - 2]
     for cx in scene.tree_xs:
         # Roots reach two cells either side of the trunk; the bank sits just outside the water.
-        assert cx + 2 < x0 - 1 or cx - 2 > x1, (cx, scene.pond)
+        for x0, x1 in ground_water:
+            assert cx + 2 < x0 - 1 or cx - 2 > x1, (cx, x0, x1)

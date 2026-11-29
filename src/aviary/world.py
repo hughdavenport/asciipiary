@@ -10,9 +10,9 @@ from dataclasses import dataclass, field
 
 from . import events
 from .canvas import Canvas
-from .palette import color
+from .palette import PAINT, color
 from .scene import Perch, Scene
-from .species import CATALOGUE, Species
+from .species import Species, by_name
 from .sprites import Sprite, mirror, size
 
 ARRIVING, PERCHED, LEAVING = "arriving", "perched", "leaving"
@@ -78,7 +78,10 @@ class Bird:
         self.state = LEAVING
         scene = self.world.scene
         out_x = -12.0 if side < 0 else scene.width + 12.0
-        self.target = (out_x, self.world.rng.uniform(-6, scene.horizon_y * 0.5))
+        if self.species.flightless:
+            self.target = (out_x, float(scene.ground_y))  # walks off along the ground
+        else:
+            self.target = (out_x, self.world.rng.uniform(-6, scene.horizon_y * 0.5))
 
     def update(self, dt: float) -> None:
         if self.state == PERCHED:
@@ -121,6 +124,8 @@ class Bird:
             self.x, self.y = self.perch.x, self.perch.y
             self.state = PERCHED
             self.timer = self.world.rng.uniform(*self.species.stay)
+            if self.species.landing_call:
+                self.world.say(self, self.species.landing_call)
             self.world.landed(self)
         else:
             self.world.remove(self)
@@ -130,9 +135,20 @@ class Bird:
         frame = perch[self.pose % len(perch)] if self.state == PERCHED else fly[int(self.flap) % len(fly)]
         return frame if self.facing > 0 else mirror(frame)
 
+    def paint(self) -> list[list[int]]:
+        """A colour id for every cell of the current sprite, from the species' paint mask."""
+        s = self.species
+        mask = s.perch_paint if self.state == PERCHED else s.fly_paint
+        w, h = size(s.perch[0] if self.state == PERCHED else s.fly[0])
+        base = color(s.color)
+        rows = [(mask[i] if mask and i < len(mask) else "").ljust(w) for i in range(h)]
+        if self.facing < 0:
+            rows = [r[::-1] for r in rows]
+        return [[color(PAINT[ch]) if ch in PAINT else base for ch in r] for r in rows]
+
     def bob(self) -> float:
         """A gentle rise and fall in flight, fading out as it comes in to land."""
-        if self.state == PERCHED:
+        if self.state == PERCHED or self.species.flightless:
             return 0.0
         tx, ty = self.target
         near = min(1.0, math.hypot(tx - self.x, ty - self.y) / 6)
@@ -174,6 +190,8 @@ class World:
         count = min(wanted, len(free)) if free else wanted
         side = rng.choice((-1, 1))
         start_y = rng.uniform(1, max(2, self.scene.horizon_y * 0.6))
+        if species.flightless:  # walkers come in at the level of their perch
+            start_y = float(perch.y if perch else self.scene.ground_y)
         self._next_flock += 1
 
         first = perch or (rng.choice(free) if free else None)
@@ -193,7 +211,7 @@ class World:
                 world=self,
                 species=species,
                 x=-offset if side < 0 else self.scene.width + offset,
-                y=start_y + rng.uniform(-2, 2),
+                y=start_y if species.flightless else start_y + rng.uniform(-2, 2),
                 flock_id=self._next_flock,
                 flock_size=count,
                 facing=-side,
@@ -206,11 +224,27 @@ class World:
         self.birds.extend(flock)
         return flock
 
+    def residents(self) -> list[tuple[Species, float]]:
+        """Who might turn up here right now, and how often."""
+        out = []
+        for name, weight in self.scene.habitat.birds:
+            species = by_name(name)
+            if species is not None and self.fits(species):
+                out.append((species, weight))
+        return out
+
+    def fits(self, species: Species) -> bool:
+        """Big birds don't visit scenes too small to show them."""
+        w = max(size(f)[0] for f in species.fly + species.perch)
+        h = max(size(f)[1] for f in species.fly + species.perch)
+        return w * 4 <= self.scene.width and h + 3 <= self.scene.height
+
     def spawn_random(self) -> None:
         hawk_about = any(b.species.predator for b in self.birds)
-        choices = [s for s in CATALOGUE if not (hawk_about and s.predator)]
-        species = self.rng.choices(choices, weights=[s.weight for s in choices])[0]
-        self.spawn(species)
+        choices = [(s, w) for s, w in self.residents() if not (hawk_about and s.predator)]
+        if choices:
+            species = self.rng.choices([s for s, _ in choices], weights=[w for _, w in choices])[0]
+            self.spawn(species)
 
     # ---- things that happen ---------------------------------------------
 
@@ -307,7 +341,7 @@ class World:
             w, h = size(sprite)
             left = round(bird.x) - w // 2
             top = round(bird.y + bird.bob()) - h
-            canvas.sprite(left, top, sprite, color(bird.species.color))
+            canvas.sprite(left, top, sprite, colors=bird.paint())
         if self.show_calls:
             for call in self.calls:
                 canvas.text(call.x, round(call.y), call.text, call.color)

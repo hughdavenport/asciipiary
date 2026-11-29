@@ -11,7 +11,6 @@ def make_species(**overrides: object) -> Species:
     """A plain, predictable bird for behaviour tests."""
     fields: dict[str, object] = dict(
         name="testbird",
-        key="z",
         color="brown",
         fly=[["\\o>"], ["/o>"]],
         perch=[["(o>"]],

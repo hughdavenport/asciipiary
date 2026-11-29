@@ -1,7 +1,7 @@
 import curses
 
 from aviary.app import Aviary
-from aviary.species import CATALOGUE
+from aviary.habitats import HABITATS
 from aviary.world import PERCHED
 
 from .conftest import run
@@ -18,12 +18,46 @@ def screen_text(app: Aviary) -> str:
     return "\n".join(canvas.row(y) for y in range(canvas.height)) + "\n" + status
 
 
-def test_species_keys_spawn_that_species() -> None:
-    for species in CATALOGUE:
-        app = make()
-        assert app.handle_key(ord(species.key))
-        assert app.world.birds
-        assert {b.species.name for b in app.world.birds} == {species.name}
+def digit(i: int) -> int:
+    """The key for the i-th bird of a habitat: 1-9, then 0."""
+    return ord(str((i + 1) % 10))
+
+
+def test_digit_keys_spawn_the_scenes_birds_in_order() -> None:
+    for habitat in HABITATS:
+        for i, (name, _) in enumerate(habitat.birds):
+            app = make(habitat=habitat.name)
+            assert app.handle_key(digit(i))
+            assert {b.species.name for b in app.world.birds} == {name}, (habitat.name, i)
+
+
+def test_digit_with_no_bird_does_nothing() -> None:
+    app = make(habitat="alpine")  # fewer than ten birds
+    app.handle_key(ord("0"))
+    assert not app.world.birds
+
+
+def test_s_cycles_through_the_scenes_and_keeps_going_round() -> None:
+    app = make()
+    seen = [app.world.scene.habitat.name]
+    for _ in range(len(HABITATS)):
+        app.handle_key(ord("s"))
+        seen.append(app.world.scene.habitat.name)
+    assert seen[:-1] == [h.name for h in HABITATS]
+    assert seen[-1] == seen[0]
+
+
+def test_changing_scene_sends_the_old_birds_away() -> None:
+    app = make()
+    app.handle_key(ord("1"))
+    run(app.world, 15)
+    assert app.world.perched()
+    app.handle_key(ord("s"))
+    assert not app.world.perched()
+
+
+def test_start_in_a_chosen_scene() -> None:
+    assert make(habitat="coast").world.scene.habitat.name == "coast"
 
 
 def test_random_key_spawns_something() -> None:
@@ -36,25 +70,25 @@ def test_q_quits() -> None:
     assert make().handle_key(ord("q")) is False
 
 
-def test_help_toggles_with_question_mark_and_f1_and_lists_every_bird() -> None:
-    app = make()
-    assert "sparrow" not in screen_text(app)
+def test_help_toggles_and_lists_this_scenes_birds_with_their_keys() -> None:
+    app = make(habitat="bush")
+    assert "bellbird" not in screen_text(app)
     app.handle_key(ord("?"))
     text = screen_text(app)
-    for species in CATALOGUE:
-        assert species.name in text
-        assert f"[{species.key}]" in text
+    assert "bush" in text
+    for i, (name, _) in enumerate(app.world.scene.habitat.birds):
+        assert f"[{chr(digit(i))}] {name}" in text
     app.handle_key(ord("?"))
-    assert "sparrow" not in screen_text(app)
+    assert "bellbird" not in screen_text(app)
     app.handle_key(curses.KEY_F1)
-    assert "sparrow" in screen_text(app)
+    assert "bellbird" in screen_text(app)
     app.handle_key(27)  # Esc closes it too
-    assert "sparrow" not in screen_text(app)
+    assert "bellbird" not in screen_text(app)
 
 
 def test_pause_freezes_birds() -> None:
     app = make()
-    app.handle_key(ord("s"))
+    app.handle_key(ord("1"))
     bird = app.world.birds[0]
     app.handle_key(ord("p"))
     x = bird.x
@@ -77,8 +111,8 @@ def test_speed_keys_change_and_clamp_speed() -> None:
 
 def test_space_scares_everyone_and_c_starts_a_chorus() -> None:
     app = make()
-    app.handle_key(ord("s"))
-    app.handle_key(ord("t"))
+    app.handle_key(ord("1"))
+    app.handle_key(ord("3"))
     run(app.world, 15)
     perched = app.world.perched()
     assert perched
@@ -90,7 +124,7 @@ def test_space_scares_everyone_and_c_starts_a_chorus() -> None:
 
 def test_x_clears_the_sky() -> None:
     app = make()
-    app.handle_key(ord("w"))
+    app.handle_key(ord("6"))
     app.handle_key(ord("x"))
     assert not app.world.birds
 
@@ -98,7 +132,7 @@ def test_x_clears_the_sky() -> None:
 def test_m_hides_calls() -> None:
     app = make()
     app.world.calls.clear()
-    app.handle_key(ord("s"))
+    app.handle_key(ord("1"))
     app.world.birds[0].x, app.world.birds[0].y = 50, 15
     app.world.say(app.world.birds[0], "UNIQUECALL")
     assert "UNIQUECALL" in screen_text(app)
@@ -109,7 +143,7 @@ def test_m_hides_calls() -> None:
 def test_u_switches_charset_and_keeps_perched_birds() -> None:
     app = make()
     for _ in range(3):
-        app.handle_key(ord("s"))
+        app.handle_key(ord("1"))
     run(app.world, 15)
     before = app.world.perched()
     assert before
@@ -120,10 +154,11 @@ def test_u_switches_charset_and_keeps_perched_birds() -> None:
     assert any(ord(ch) > 127 for ch in screen_text(app))
 
 
-def test_status_line_shows_bird_count_and_help_hint() -> None:
-    app = make()
-    app.handle_key(ord("s"))
+def test_status_line_shows_scene_bird_count_and_help_hint() -> None:
+    app = make(habitat="wetland")
+    app.handle_key(ord("1"))
     status = app.render()[1]
+    assert "wetland" in status
     assert f"{len(app.world.birds)} bird" in status
     assert "?" in status
 
@@ -137,8 +172,9 @@ def test_resize_rebuilds_the_scene() -> None:
 
 
 def test_tiny_terminal_still_renders() -> None:
-    app = make(width=10, height=4)
-    app.handle_key(ord("?"))
-    app.handle_key(ord("w"))
-    app.tick(0.5)
-    app.render()
+    for habitat in HABITATS:
+        app = make(width=10, height=4, habitat=habitat.name)
+        app.handle_key(ord("?"))
+        app.handle_key(ord("1"))
+        app.tick(0.5)
+        app.render()

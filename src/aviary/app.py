@@ -9,17 +9,21 @@ import random
 import time
 
 from .canvas import Canvas
+from .habitats import HABITATS, Habitat
+from .habitats import by_name as habitat_by_name
 from .palette import PALETTE, color
 from .scene import Scene
-from .species import CATALOGUE, by_key
+from .species import by_name
 from .world import World
 
 ESC = 27
 SPEEDS = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0]
+BIRD_KEYS = "1234567890"  # the current scene's birds, in the order its habitat lists them
 
-# (keys as shown, what they do). Species keys are added from the catalogue.
+# (keys as shown, what they do). Letters work in either case.
 CONTROLS = [
     ("r", "a random bird"),
+    ("s", "next scene"),
     ("space", "clap! scare everyone off"),
     ("c", "chorus: everyone sings"),
     ("x", "clear the sky"),
@@ -30,7 +34,6 @@ CONTROLS = [
     ("? F1", "this help (Esc closes)"),
     ("q", "quit"),
 ]
-RESERVED_KEYS = frozenset("rcxmup+-=q? ")
 
 
 class Aviary:
@@ -43,6 +46,7 @@ class Aviary:
         autospawn: bool = True,
         max_birds: int = 20,
         show_calls: bool = True,
+        habitat: str = "meadow",
     ) -> None:
         self.seed = seed if seed is not None else random.randrange(1 << 30)
         self.rng = random.Random(self.seed)
@@ -51,6 +55,7 @@ class Aviary:
         self.paused = False
         self.show_help = False
         self.speed_index = SPEEDS.index(1.0)
+        self.habitat = habitat_by_name(habitat) or HABITATS[0]
         self.world = World(
             self._make_scene(), rng=self.rng, autospawn=autospawn, max_birds=max_birds, utf8=utf8
         )
@@ -64,10 +69,18 @@ class Aviary:
         # The same seed always lays out the same scene for a given size, so
         # switching charsets keeps every perch where it was.
         rows = max(1, self.height - 1)  # bottom row is the status line
-        return Scene(self.width, rows, utf8=self.utf8, rng=random.Random(self.seed))
+        rng = random.Random(f"{self.seed}-{self.habitat.name}")
+        return Scene(self.width, rows, utf8=self.utf8, rng=rng, habitat=self.habitat)
 
     def resize(self, width: int, height: int) -> None:
         self.width, self.height = width, height
+        self.world.set_scene(self._make_scene())
+
+    def next_scene(self) -> None:
+        i = HABITATS.index(self.habitat)
+        self.habitat = HABITATS[(i + 1) % len(HABITATS)]
+        for bird in self.world.birds:
+            bird.leave()  # their perches are gone with the old scene
         self.world.set_scene(self._make_scene())
 
     def handle_key(self, key: int) -> bool:
@@ -80,10 +93,18 @@ class Aviary:
             return True
         if not 0 <= key < 256:
             return True
-        ch = chr(key)
+        ch = chr(key).lower()
         world = self.world
         if ch == "q":
             return False
+        elif ch in BIRD_KEYS:
+            i = BIRD_KEYS.index(ch)
+            birds = self.habitat.birds
+            species = by_name(birds[i][0]) if i < len(birds) else None
+            if species is not None:
+                world.spawn(species)
+        elif ch == "s":
+            self.next_scene()
         elif ch == "p":
             self.paused = not self.paused
         elif ch in "+=":
@@ -104,8 +125,6 @@ class Aviary:
             self.utf8 = not self.utf8
             world.utf8 = self.utf8
             world.set_scene(self._make_scene())
-        elif species := by_key(ch):
-            world.spawn(species)
         return True
 
     def tick(self, dt: float) -> None:
@@ -120,13 +139,13 @@ class Aviary:
         scene.draw_animated(canvas, self.world.t)
         self.world.draw(canvas)
         if self.show_help:
-            draw_help(canvas, self.utf8)
+            draw_help(canvas, self.habitat, self.utf8)
         return canvas, self.status()
 
     def status(self) -> str:
         n = len(self.world.birds)
         sep = " · " if self.utf8 else " | "
-        parts = ["aviary", f"{n} bird{'' if n == 1 else 's'}"]
+        parts = ["aviary", self.habitat.name, f"{n} bird{'' if n == 1 else 's'}"]
         if self.speed != 1.0:
             parts.append(f"speed x{self.speed:g}")
         if not self.world.show_calls:
@@ -137,18 +156,24 @@ class Aviary:
         return (" " + sep.join(parts))[: self.width - 1]
 
 
-def help_lines() -> list[str]:
-    lines = ["Birds:"]
-    for s in CATALOGUE:
-        lines.append(f"  [{s.key}] {s.name}" + ("  (a flock)" if s.flock[1] > 1 else ""))
+def help_lines(habitat: Habitat) -> list[str]:
+    lines = [f"Birds of the {habitat.name}:"]
+    for key, (name, _) in zip(BIRD_KEYS, habitat.birds, strict=False):
+        species = by_name(name)
+        notes = []
+        if species and species.flock[1] > 1:
+            notes.append("flock")
+        if species and "day" not in species.active:
+            notes.append("night")
+        lines.append(f"  [{key}] {name}" + (f"  ({', '.join(notes)})" if notes else ""))
     lines += ["", "Everything else:"]
     lines += [f"  {keys:<6} {what}" for keys, what in CONTROLS]
     return lines
 
 
-def draw_help(canvas: Canvas, utf8: bool) -> None:
+def draw_help(canvas: Canvas, habitat: Habitat, utf8: bool) -> None:
     """A box in the middle of the screen. Clipped (but harmless) on tiny terminals."""
-    lines = help_lines()
+    lines = help_lines(habitat)
     inner = max(len(line) for line in lines) + 2
     w, h = inner + 2, len(lines) + 2
     x0, y0 = max(0, (canvas.width - w) // 2), max(0, (canvas.height - h) // 2)
@@ -178,11 +203,16 @@ def _init_colors() -> list[int]:
         background = -1
     except curses.error:
         background = curses.COLOR_BLACK
-    for i, (fg, bold) in enumerate(PALETTE.values()):
+    rich = curses.COLORS >= 256
+    for i, (fg8, bold, fg256) in enumerate(PALETTE.values()):
         if i == 0:
             continue
-        curses.init_pair(i, fg if fg >= 0 else curses.COLOR_WHITE, background)
-        attrs[i] = curses.color_pair(i) | (curses.A_BOLD if bold else 0)
+        if rich:
+            curses.init_pair(i, fg256, background)
+            attrs[i] = curses.color_pair(i)
+        else:
+            curses.init_pair(i, fg8 if fg8 >= 0 else curses.COLOR_WHITE, background)
+            attrs[i] = curses.color_pair(i) | (curses.A_BOLD if bold else 0)
     return attrs
 
 

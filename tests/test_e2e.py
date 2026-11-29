@@ -83,13 +83,13 @@ def test_runs_shows_help_spawns_birds_and_quits_cleanly() -> None:
         assert "? help" in term.text()
         assert "0 birds" in term.text()
 
-        term.send(b"w")  # a flock of starlings
+        term.send(b"6")  # a flock of starlings
         term.pump(1.0)
         assert "0 birds" not in term.text()
 
         term.send(b"?")
         term.pump(0.5)
-        assert "[s] sparrow" in term.text()
+        assert "[1] sparrow" in term.text()
 
         term.send(b"q")
         term.pump(1.0)
@@ -114,7 +114,7 @@ def test_resizing_the_terminal_redraws_to_fit() -> None:
     term = Terminal("--seed", "3", "--no-spawn")
     try:
         term.pump(1.0)
-        term.send(b"w")
+        term.send(b"6")
         term.pump(0.5)
         for cols, rows in [(60, 18), (140, 40), (20, 6), (100, 30)]:
             term.resize(cols, rows)

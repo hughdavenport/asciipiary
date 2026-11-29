@@ -1,10 +1,12 @@
-"""The backdrop: sky, sun, drifting clouds, hills, trees, a power line, a pond.
+"""The landscape, built from pieces: hills, ground, water, trees, rocks, ...
 
-The static parts are drawn once into `background` when the scene is built
-(and rebuilt when the terminal is resized). Clouds and water ripple, so they
-are drawn every frame by draw_animated().
+A Habitat (see habitats.py) is a recipe that calls these pieces. The static
+landscape is drawn once into `background` (and again when the terminal is
+resized). Water ripples, so it is repainted every frame by draw_animated(),
+but only in cells that are still water: rocks, posts and roots drawn on top
+of water stay put.
 
-While drawing, the scene records perches: the spots birds can land on.
+While drawing, pieces record perches: the spots birds can land on.
 """
 
 import math
@@ -13,8 +15,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from .canvas import Canvas
+from .habitats import HABITATS, Habitat
 from .palette import color
-from .species import GROUND, TREE, WATER, WIRE
+from .species import GROUND, ROCK, TREE, WATER, WIRE
 
 
 @dataclass(eq=False)
@@ -23,9 +26,15 @@ class Perch:
 
     x: int
     y: int
-    kind: str  # TREE, WIRE, WATER or GROUND
+    kind: str  # TREE, WIRE, WATER, GROUND or ROCK
     group: str  # perches on the same tree share a group, e.g. "tree0"
     occupant: Any = None
+
+
+@dataclass
+class Water:
+    rows: list[tuple[int, int, int]]  # (y, x0, x1) for each row of water; x1 is exclusive
+    sea: bool = False  # rolling waves and foam at the shoreline, instead of ripples
 
 
 @dataclass(frozen=True)
@@ -33,45 +42,84 @@ class Glyphs:
     """The characters the scenery is drawn with. Swap these around to restyle it.
 
     Strings with several characters are picked from at random (leaves, grass)
-    or cycled through (water).
+    or cycled through (water, sea, foam).
     """
 
     leaves: str
+    flower: str
     trunk: str
     roots: str
     branch: str
+    cone: str  # left and right edges of a cone-shaped tree
+    fern: list[str]
     pole: str
     crossbar: str
     wire: str
+    post: str
+    reed: str
+    reed_head: str
+    rock: str  # left edge, fill, right edge, top fill
     grass: str
+    sand: str
+    litter: str
+    tussock: str
+    hill_fill: str  # sprinkled sparsely below a ridge
     water: str
+    sea: str
+    foam: str
     sun: list[str]
     cloud: list[str]
 
 
 ASCII = Glyphs(
     leaves="@&%#@",
+    flower="*",
     trunk="||",
     roots="/||\\",
     branch="_",
+    cone="/\\",
+    fern=["`-.\\|/.-'", " .-'|'-. ", "    |    "],
     pole="|",
     crossbar="-+-",
     wire="-",
+    post="|",
+    reed="|",
+    reed_head="!",
+    rock="/:\\:",
     grass=",.'\";,",
+    sand=".,.:.",
+    litter=",.`';",
+    tussock='"\',"`',
+    hill_fill=".'.`",
     water="~-~~ ",
+    sea="~^~~-~",
+    foam=".oO",
     sun=[" \\ | / ", "-- O --", " / | \\ "],
     cloud=["   .--.    ", " .(    ).  ", "(___.__)__)"],
 )
 UTF8 = Glyphs(
     leaves="♣♠♣▒♣",
+    flower="✿",
     trunk="┃┃",
     roots="╱┃┃╲",
     branch="━",
+    cone="◢◣",
+    fern=["╲╲ │ ╱╱", " ─╲│╱─ ", "   │   "],
     pole="│",
     crossbar="─┼─",
     wire="─",
+    post="┃",
+    reed="│",
+    reed_head="▮",
+    rock="◢█◣▄",
     grass="ʷ,'\"ʷ˙",
+    sand="·.∙:·",
+    litter="ʷ,˙'˙",
+    tussock="ʷ\"ʷ'ʷ",
+    hill_fill="·░·",
     water="≈∼≈≈ ",
+    sea="≈∽≈≈∼≈",
+    foam="·oO",
     sun=[" ╲ │ ╱ ", "─  ☼  ─", " ╱ │ ╲ "],
     cloud=["   .--.    ", " .(    ).  ", "(___.__)__)"],
 )
@@ -82,106 +130,173 @@ PERCH_GAP_X, PERCH_GAP_Y = 6, 3
 
 
 class Scene:
-    def __init__(self, width: int, height: int, utf8: bool, rng: random.Random) -> None:
+    def __init__(
+        self,
+        width: int,
+        height: int,
+        utf8: bool,
+        rng: random.Random,
+        habitat: Habitat | None = None,
+    ) -> None:
         self.width = width
         self.height = height
         self.utf8 = utf8
         self.rng = rng
+        self.habitat = habitat or HABITATS[0]
         self.glyphs = UTF8 if utf8 else ASCII
         self.background = Canvas(width, height)
         self.perches: list[Perch] = []
+        self.waters: list[Water] = []
+        self.tree_xs: list[int] = []  # trunk centre of each tree
+        self.solid: set[tuple[int, int]] = set()  # cells covered by trees, ferns and rocks
         self.ground_y = height - 1
         self.horizon_y = max(1, int(height * 0.6))
-        self.pond: tuple[int, int] | None = None  # (x0, x1) of the water, if there is a pond
-        self.tree_xs: list[int] = []  # trunk centre of each tree
+        # Small terminals get a cut-down version of each scene.
+        self.compact = width < 60 or height < 18
+        self.tiny = width < 20 or height < 8
         self.clouds = [
             (rng.uniform(0, width), rng.randint(1, max(1, self.horizon_y // 3)), rng.uniform(0.3, 0.9))
             for _ in range(max(1, width // 50))
         ]
-        self._build()
-
-    # ---- building -------------------------------------------------------
-
-    def _build(self) -> None:
         self._draw_sun()
-        self._draw_hills()
-        self._draw_ground()
-        if self.width >= 60 and self.height >= 12:
-            self._draw_pond()
-        if self.width >= 30 and self.height >= 10:
-            self._draw_wire()
-        self.tree_xs = self._tree_positions()
-        for i, cx in enumerate(self.tree_xs):
-            self._draw_tree(cx, f"tree{i}")
+        if self.tiny:
+            self.ground()
+        else:
+            self.habitat.build(self)
         self._settle_perches()
 
-    def _draw_sun(self) -> None:
-        sun = self.glyphs.sun
-        self.background.sprite(self.width - len(sun[0]) - 3, 1, sun, color("gold"))
+    # ---- pieces for habitats to build with --------------------------------
 
-    def _draw_hills(self) -> None:
+    def hills(self, color_name: str = "green", height: float = 0.12, fill: str | None = None) -> None:
+        """Rolling hills along the horizon. `fill` colours the land below the ridge (default: same)."""
         phase1, phase2 = self.rng.uniform(0, 6), self.rng.uniform(0, 6)
-        amp = max(1.0, self.height * 0.12)
+        amp = max(1.0, self.height * height)
 
         def top(x: int) -> float:
             wave = 0.6 * math.sin(x / 17 + phase1) + 0.4 * math.sin(x / 9 + phase2)
             return self.horizon_y - amp * (0.5 + 0.5 * wave)
 
-        c = color("green")
+        self._ridge(top, color_name, fill or color_name)
+
+    def mountains(self) -> None:
+        """Jagged peaks with snow on top."""
+        self.horizon_y = max(1, int(self.height * 0.66))
+        amp = max(2.0, self.height * 0.4)
+        p1, p2 = self.rng.uniform(0, 2), self.rng.uniform(0, 2)
+        span1, span2 = self.rng.uniform(22, 34), self.rng.uniform(9, 14)
+
+        def tri(v: float) -> float:  # a sawtooth peak: 0 in the valleys, 1 at the top
+            return 1 - abs((v % 2) - 1)
+
+        def top(x: int) -> float:
+            return self.horizon_y - amp * (0.65 * tri(x / span1 + p1) + 0.35 * tri(x / span2 + p2))
+
+        self._ridge(
+            top, "grey", "grey", snowline=self.horizon_y - amp * 0.62, peaks=True, density=0.2, solid=True
+        )
+
+    def _ridge(
+        self,
+        top: Any,
+        color_name: str,
+        fill_name: str,
+        snowline: float = -1,
+        peaks: bool = False,
+        density: float = 0.12,
+        solid: bool = False,
+    ) -> None:
+        """Draw a ridge line from `top` (x -> y), with land below it.
+
+        With `solid` (UTF-8 only), everything from the ridge down to the
+        horizon is filled in: mountains rather than hills.
+        """
+        g, c, fill_c = self.glyphs, color(color_name), color(fill_name)
+        # The stipple is a hash of the position, not a draw from self.rng, so ASCII and
+        # UTF-8 layouts stay identical even though they fill different cells.
+        salt = self.rng.randrange(1 << 20)
         for x in range(self.width):
             y = top(x)
-            row = min(self.ground_y - 1, math.floor(y))
+            row = max(0, min(self.ground_y - 1, math.floor(y)))
             left, right = top(x - 1), top(x + 1)
             # On steep bits, fill down to the lower neighbour so the ridge has no gaps.
             lowest = min(self.ground_y - 1, math.floor(max(left, right)))
+            ridge_c = color("white") if row <= snowline else c
             if self.utf8:
                 # A fractional block on top makes a smooth ridge line.
                 frac = 1 - (y - math.floor(y))
-                self.background.put(x, row, HILL_BLOCKS[min(7, int(frac * 8))], c)
-                for r in range(row + 1, lowest):
-                    self.background.put(x, r, "█", c)
+                self.background.put(x, row, HILL_BLOCKS[min(7, int(frac * 8))], ridge_c)
+                bottom = max(lowest, self.horizon_y) if solid else lowest
+                for r in range(row + 1, bottom):
+                    self.background.put(x, r, "█", color("white") if r <= snowline else c)
+                lowest = bottom
             else:
-                ch = "/" if right < y - 0.3 else "\\" if left < y - 0.3 else "_"
+                if peaks and left > y and right > y:
+                    ch = "^"
+                else:
+                    ch = "/" if right < y - 0.3 else "\\" if left < y - 0.3 else "_"
                 for r in range(row, max(row + 1, lowest)):
-                    self.background.put(x, r, ch, c)
+                    self.background.put(x, r, ch, color("white") if r <= snowline else c)
+            # A light stipple below the ridge, so hills read as land, not a line.
+            for r in range(max(row + 1, lowest), self.ground_y):
+                h = (x * 73856093) ^ (r * 19349663) ^ salt
+                if h % 1000 < density * 1000:
+                    self.background.put(x, r, g.hill_fill[(h // 1000) % len(g.hill_fill)], fill_c)
 
-    def _draw_ground(self) -> None:
-        grass = self.glyphs.grass
-        c = color("green")
+    def ground(self, chars: str | None = None, color_name: str = "green", every: int = 9) -> None:
+        c = color(color_name)
         for x in range(self.width):
-            self.background.put(x, self.ground_y, self.rng.choice(grass), c)
-        for x in range(2, self.width - 2, 9):
+            self.background.put(x, self.ground_y, self.rng.choice(chars or self.glyphs.grass), c)
+        for x in range(2, self.width - 2, every):
             self._add_perch(x + self.rng.randint(0, 3), self.ground_y, GROUND, "ground")
 
-    def _draw_pond(self) -> None:
-        width = max(12, min(30, self.width // 5))
-        x0 = self.rng.randint(1, max(1, self.width // 6))
-        x1 = x0 + width
-        self.pond = (x0, x1)
-        self.draw_water(self.background, 0.0)
-        for x in range(x0 + 4, x1 - 2, 7):
-            self._add_perch(x, self.ground_y - 1, WATER, "pond")
-
-    def draw_water(self, canvas: Canvas, t: float) -> None:
-        if self.pond is None:
+    def pond(self, x0: int, x1: int) -> None:
+        """A small pond with banks, sitting on the grass."""
+        if self.height < 8 or x1 - x0 < 6:
             return
-        x0, x1 = self.pond
-        water = self.glyphs.water
-        c = color("cyan")
-        shift = int(t * 2)
-        for dy, y in enumerate((self.ground_y - 2, self.ground_y - 1)):
-            inset = 1 - dy  # top row is a touch narrower: reads as a bank
-            canvas.put(x0 + inset - 1, y, "(", color("brown"))
-            canvas.put(x1 - inset, y, ")", color("brown"))
-            for x in range(x0 + inset, x1 - inset):
-                canvas.put(x, y, water[(x + shift + dy * 2) % len(water)], c)
+        g = self.ground_y
+        self._add_water(Water([(g - 2, x0 + 1, x1 - 1), (g - 1, x0, x1)]))
+        for y, left, right in ((g - 2, x0, x1 - 1), (g - 1, x0 - 1, x1)):
+            self.background.put(left, y, "(", color("brown"))
+            self.background.put(right, y, ")", color("brown"))
+        for x in range(x0 + 4, x1 - 2, 7):
+            self._add_perch(x, g - 1, WATER, "pond")
 
-    def _draw_wire(self) -> None:
-        span = max(20, int(self.width * 0.45))
-        x1 = self.rng.randint(self.width // 4, max(self.width // 4, self.width - span - 3))
-        x2 = min(self.width - 2, x1 + span)
+    tarn = pond  # a mountain pond is still a pond
+
+    def lake(self, x0: int, x1: int, rows: int = 3) -> None:
+        """A wide lake. The top row is narrower, for a touch of perspective."""
+        if self.height < 8 or x1 - x0 < 8:
+            return
+        g = self.ground_y
+        lines = [(g - rows + i, x0 + max(0, 2 - i) * 2, x1 - max(0, 2 - i) * 2) for i in range(rows)]
+        self._add_water(Water(lines))
+        for y, left, right in lines:
+            self.background.put(left - 1, y, "(", color("brown"))
+            self.background.put(right, y, ")", color("brown"))
+        for y in {g - 1, g - rows + 1}:
+            for x in range(x0 + 5, x1 - 3, 8):
+                self._add_perch(x + self.rng.randint(0, 2), y, WATER, "lake")
+
+    def sea(self, shore: int) -> None:
+        """Open sea from the shoreline to the right edge, widening towards the viewer."""
+        if self.height < 6:
+            return
+        lines = []
+        for y in range(self.horizon_y, self.ground_y):
+            x0 = max(0, shore - int((y - self.horizon_y) * 1.6))
+            lines.append((y, x0, self.width))
+        self._add_water(Water(lines, sea=True))
+        for y in (self.ground_y - 1, (self.horizon_y + self.ground_y) // 2):
+            x0 = next((start for yy, start, _ in lines if yy == y), shore)
+            for x in range(x0 + 5, self.width - 3, 9):
+                self._add_perch(x + self.rng.randint(0, 2), y, WATER, "sea")
+
+    def wire(self, x1: int, x2: int) -> None:
+        """Two power poles with a sagging wire between them."""
+        if self.height < 10 or x2 - x1 < 12:
+            return
         top = max(2, int(self.height * 0.3))
-        sag = max(1, span // 18)
+        sag = max(1, (x2 - x1) // 18)
         c = color("grey")
         for px in (x1, x2):
             self.background.text(px - 1, top, self.glyphs.crossbar, c)
@@ -194,89 +309,193 @@ class Scene:
             if (x - x1) % PERCH_GAP_X == 0:
                 self._add_perch(x, y, WIRE, "wire")
 
-    def _tree_positions(self) -> list[int]:
-        if self.width < 20 or self.height < 8:
-            return []
-        # Trees grow on dry land: to the right of the pond, clear of its bank and their own roots.
-        start = self.pond[1] + 4 if self.pond else 0
-        land = self.width - start
-        count = max(1, min(5, land // 30))
+    def trees(
+        self,
+        x0: int,
+        x1: int,
+        count: int | None = None,
+        shape: str = "round",
+        scale: float = 1.0,
+        flowers: str | None = None,
+        overlap: bool = False,
+    ) -> None:
+        """Spread some trees between x0 and x1, keeping their roots out of the water."""
+        land = x1 - x0
+        if land < 8 or self.height < 8:
+            return
+        count = count or max(1, min(5, land // 30))
         slot = land / count
-        return [
-            max(start, int(start + slot * (i + 0.5) + self.rng.uniform(-slot / 6, slot / 6)))
-            for i in range(count)
-        ]
+        for i in range(count):
+            cx = int(x0 + slot * (i + 0.5) + self.rng.uniform(-slot / 6, slot / 6))
+            cx = max(x0 + 2, min(x1 - 3, cx))
+            if self._wet(cx - 3, cx + 3):
+                continue
+            if not overlap and any(abs(cx - t) < 12 for t in self.tree_xs):
+                continue
+            self.tree_xs.append(cx)
+            self._tree(cx, f"tree{len(self.tree_xs)}", shape, scale, flowers)
 
-    def _draw_tree(self, cx: int, group: str) -> None:
+    def _tree(self, cx: int, group: str, shape: str, scale: float, flowers: str | None) -> None:
         g = self.glyphs
-        height = max(5, int(self.height * self.rng.uniform(0.38, 0.52)))
+        height = max(5, int(self.height * self.rng.uniform(0.38, 0.52) * scale))
         top = max(2, self.ground_y - height)
-        canopy_h = max(3, min(11, int(height * 0.6)))
-        # Terminal cells are about twice as tall as wide, so ~2x reads as round.
-        rx = max(4.0, canopy_h * self.rng.uniform(0.95, 1.25))
-        ry = canopy_h / 2
-        cy = top + ry
         leaf = color("leaf")
 
-        # Trunk first, so leaves cover its top.
+        if shape == "cone":
+            rows = max(3, int(height * 0.7))
+            for i in range(rows):
+                half = 1 + i * 0.75
+                y = top + i
+                left, right = round(cx - half), round(cx + half)
+                self._solid(left, y, g.cone[0], leaf)
+                self._solid(right, y, g.cone[1], leaf)
+                for x in range(left + 1, right):
+                    self._solid(x, y, self.rng.choice(g.leaves), leaf)
+            self._add_perch(cx, top, TREE, group)
+            trunk_from = top + rows
+        else:
+            canopy_h = max(3, min(11, int(height * 0.6)))
+            # Terminal cells are about twice as tall as wide, so ~2x reads as round.
+            rx = max(4.0, canopy_h * self.rng.uniform(0.95, 1.25))
+            ry = canopy_h / 2
+            cy = top + ry
+            trunk_from = int(cy)
+            tops: dict[int, int] = {}
+            reach: dict[int, list[int]] = {}
+            for y in range(top, int(cy + ry)):
+                for x in range(int(cx - rx), int(cx + rx) + 1):
+                    d = ((x - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2
+                    if d <= 1 - self.rng.uniform(0, 0.25) * (d > 0.6):
+                        if flowers and self.rng.random() < 0.18:
+                            self._solid(x, y, g.flower, color(flowers))
+                        else:
+                            self._solid(x, y, self.rng.choice(g.leaves), leaf)
+                        tops.setdefault(x, y)
+                        reach.setdefault(y, [x, x])[1] = x
+            for x in sorted(tops)[1::PERCH_GAP_X]:
+                if tops[x] >= 2:
+                    self._add_perch(x, tops[x], TREE, group)
+            # A branch poking out of the leaves on each side, with a perch at the tip.
+            branch_y = int(cy + ry * 0.4)
+            left, right = reach.get(branch_y, [cx - 2, cx + 2])
+            for side, edge in ((-1, left), (1, right)):
+                length = self.rng.randint(3, 5)
+                for x in range(cx, edge + side * (length + 1), side):
+                    if 0 <= x < self.width and self.background.chars[branch_y][x] == " ":
+                        self._solid(x, branch_y, g.branch, color("brown"))
+                self._add_perch(edge + side * length, branch_y, TREE, group)
+
+        # The trunk only fills cells the leaves left empty.
         trunk_x = cx - len(g.trunk) // 2
-        for y in range(int(cy), self.ground_y):
-            self.background.text(trunk_x, y, g.trunk, color("brown"))
-        self.background.text(trunk_x - 1, self.ground_y - 1, g.roots, color("brown"))
+        for y in range(trunk_from, self.ground_y - 1):
+            for i, ch in enumerate(g.trunk):
+                if self.background.chars[y][trunk_x + i] in (" ", *g.hill_fill):
+                    self._solid(trunk_x + i, y, ch, color("brown"))
+        for i, ch in enumerate(g.roots):
+            self._solid(trunk_x - 1 + i, self.ground_y - 1, ch, color("brown"))
 
-        # Canopy: a slightly ragged ellipse. Remember each column's top for perches,
-        # and how far the leaves reach on each row for the branches.
-        tops: dict[int, int] = {}
-        reach: dict[int, list[int]] = {}
-        for y in range(top, int(cy + ry)):
-            for x in range(int(cx - rx), int(cx + rx) + 1):
-                d = ((x - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2
-                if d <= 1 - self.rng.uniform(0, 0.25) * (d > 0.6):
-                    self.background.put(x, y, self.rng.choice(g.leaves), leaf)
-                    tops.setdefault(x, y)
-                    reach.setdefault(y, [x, x])[1] = x
+    def fern(self, cx: int) -> None:
+        """A tree fern (ponga): a crown of fronds on a thin trunk."""
+        if self.height < 10 or self._wet(cx - 2, cx + 2):
+            return
+        crown = self.glyphs.fern
+        tall = self.rng.randint(2, max(2, self.height // 6))
+        top = self.ground_y - tall - len(crown)
+        left = cx - len(crown[0]) // 2
+        for dy, line in enumerate(crown):
+            for dx, ch in enumerate(line):
+                if ch != " ":
+                    self._solid(left + dx, top + dy, ch, color("leaf"))
+        for y in range(top + len(crown), self.ground_y):
+            self._solid(cx, y, self.glyphs.pole, color("brown"))
+        self._add_perch(cx, top, TREE, f"fern{cx}")
 
-        for x in sorted(tops)[1::PERCH_GAP_X]:
-            if tops[x] >= 2:
-                self._add_perch(x, tops[x], TREE, group)
+    def rock(self, cx: int, width: int, height: int) -> None:
+        """A boulder sitting on the ground (or in the shallows)."""
+        if self.height < 8:
+            return
+        rock = self.glyphs.rock
+        edge_l, fill, edge_r, top_fill = rock[0], rock[1], rock[2], rock[3]
+        base = self.ground_y - 1
+        c = color("grey")
+        for i in range(height):
+            y = base - height + 1 + i
+            half = width / 2 * (0.55 + 0.45 * (i + 1) / height)
+            left, right = round(cx - half), round(cx + half)
+            self._solid(left, y, edge_l, c)
+            self._solid(right, y, edge_r, c)
+            for x in range(left + 1, right):
+                self._solid(x, y, top_fill if i == 0 else fill, c)
+        top = base - height + 1
+        spots = [cx - 3, cx + 3] if width >= 11 else [cx]
+        for x in spots:
+            self._add_perch(x, top, ROCK, f"rock{cx}")
 
-        # A branch poking out of the leaves on each side, with a perch at the tip.
-        branch_y = int(cy + ry * 0.4)
-        left, right = reach.get(branch_y, [cx - 2, cx + 2])
-        for side, edge in ((-1, left), (1, right)):
-            length = self.rng.randint(3, 5)
-            for x in range(cx, edge + side * (length + 1), side):
-                if self.background.chars[branch_y][x] == " " if 0 <= x < self.width else False:
-                    self.background.put(x, branch_y, g.branch, color("brown"))
-            self._add_perch(edge + side * length, branch_y, TREE, group)
+    def reeds(self, x0: int, x1: int) -> None:
+        """Raupō: a clump of reeds with brown seed heads."""
+        if self.height < 10:
+            return
+        for x in range(max(0, x0), min(self.width, x1)):
+            if self.rng.random() < 0.55:
+                tall = self.rng.randint(2, 4)
+                for i in range(tall):
+                    self.background.put(x, self.ground_y - 1 - i, self.glyphs.reed, color("green"))
+                self.background.put(x, self.ground_y - 1 - tall, self.glyphs.reed_head, color("brown"))
+
+    def post(self, x: int, height: int) -> None:
+        """An old fence post: somewhere for a kingfisher to sit."""
+        if self.height < 10:
+            return
+        top = self.ground_y - height
+        for y in range(top, self.ground_y):
+            self.background.put(x, y, self.glyphs.post, color("brown"))
+        self._add_perch(x, top, WIRE, "posts")
+
+    # ---- helpers ------------------------------------------------------------
+
+    def _draw_sun(self) -> None:
+        sun = self.glyphs.sun
+        self.background.sprite(self.width - len(sun[0]) - 3, 1, sun, color("gold"))
+
+    def _add_water(self, water: Water) -> None:
+        self.waters.append(water)
+        self._paint_water(self.background, water, 0.0, everything=True)
+
+    def _wet(self, x0: int, x1: int) -> bool:
+        """Is there water at ground level anywhere between x0 and x1?"""
+        return any(
+            y >= self.ground_y - 2 and left <= x1 and x0 < right
+            for w in self.waters
+            for y, left, right in w.rows
+        )
 
     def _add_perch(self, x: int, y: int, kind: str, group: str) -> None:
         if 0 <= x < self.width and 1 <= y < self.height:
             self.perches.append(Perch(x, y, kind, group))
 
     def _settle_perches(self) -> None:
-        """Drop perches that got drawn over, or are crowded by an earlier one."""
+        """Drop perches that got drawn over, are under water, or are crowded by an earlier one."""
         kept: list[Perch] = []
         for p in self.perches:
             if self.background.chars[p.y][p.x] == " ":
                 continue
-            if p.kind != TREE and self._covered_by_tree(p):
+            if p.kind not in (TREE, ROCK) and self._covered(p):
                 continue
-            if p.kind == GROUND and self.pond and self.pond[0] - 3 <= p.x <= self.pond[1] + 3:
+            if p.kind == GROUND and self._wet(p.x - 3, p.x + 3):
                 continue
             if any(abs(p.x - q.x) < PERCH_GAP_X and abs(p.y - q.y) < PERCH_GAP_Y for q in kept):
                 continue
             kept.append(p)
         self.perches = kept
 
-    def _covered_by_tree(self, p: Perch) -> bool:
-        """True if a tree was drawn over this perch, or over where its bird would sit."""
-        leaves = set(self.glyphs.leaves) | set(self.glyphs.trunk) | set(self.glyphs.branch)
-        cells = [(p.x + dx, p.y + dy) for dx in range(-2, 3) for dy in (-1, 0)]
-        return any(
-            0 <= x < self.width and 0 <= y < self.height and self.background.chars[y][x] in leaves
-            for x, y in cells
-        )
+    def _solid(self, x: int, y: int, ch: str, c: int) -> None:
+        """Draw part of a tree, fern or rock: something a bird can't sit inside."""
+        self.background.put(x, y, ch, c)
+        self.solid.add((x, y))
+
+    def _covered(self, p: Perch) -> bool:
+        """True if a tree or rock was drawn over this perch, or over where its bird would sit."""
+        return any((p.x + dx, p.y + dy) in self.solid for dx in range(-2, 3) for dy in (-1, 0))
 
     # ---- per frame ------------------------------------------------------
 
@@ -292,7 +511,25 @@ class Scene:
                     in_sky = 0 <= cx < self.width and 0 <= cy < self.height
                     if ch != " " and in_sky and self.background.chars[cy][cx] == " ":
                         canvas.put(cx, cy, ch, color("white"))
-        self.draw_water(canvas, t)
+        for water in self.waters:
+            self._paint_water(canvas, water, t)
+
+    def _paint_water(self, canvas: Canvas, water: Water, t: float, everything: bool = False) -> None:
+        g = self.glyphs
+        pattern = g.sea if water.sea else g.water
+        is_water = set(pattern) | {" "}
+        c = color("blue" if water.sea else "cyan")
+        for i, (y, x0, x1) in enumerate(water.rows):
+            if not 0 <= y < self.height:
+                continue
+            # Sea rows roll alternately left and right; nearer rows move faster.
+            speed = (1 + i * 0.3) * (1 if i % 2 else -1) if water.sea else 2
+            shift = int(t * speed)
+            for x in range(max(0, x0), min(self.width, x1)):
+                if everything or self.background.chars[y][x] in is_water:
+                    canvas.put(x, y, pattern[(x + shift + i * 2) % len(pattern)], c)
+            if water.sea and 0 <= x0 < self.width:
+                canvas.put(x0, y, g.foam[int(t * 3 + i) % len(g.foam)], color("white"))
 
     def free_perches(self, kinds: frozenset[str]) -> list[Perch]:
         return [p for p in self.perches if p.kind in kinds and p.occupant is None]

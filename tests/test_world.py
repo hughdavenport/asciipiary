@@ -56,7 +56,10 @@ def test_predator_overhead_scares_off_timid_birds(world: World) -> None:
 
 
 def test_bossy_bird_landing_scatters_other_species_on_the_same_tree(world: World) -> None:
-    tree = [p for p in perches_of(world.scene, "tree") if p.group == "tree0"]
+    trees = perches_of(world.scene, "tree")
+    biggest = max({p.group for p in trees}, key=lambda g: sum(p.group == g for p in trees))
+    tree = [p for p in trees if p.group == biggest]
+    assert len(tree) >= 4
     wire = perches_of(world.scene, "wire")
     meek_on_tree = [world.spawn(make_species(), perch=p)[0] for p in tree[:2]]
     meek_on_wire = world.spawn(make_species(), perch=wire[0])[0]
@@ -160,3 +163,54 @@ def test_new_scene_with_the_same_perches_keeps_birds_where_they_are(world: World
     world.set_scene(twin)
     assert all(b.state == PERCHED for b in birds)
     assert all(b.perch in twin.perches and b.perch.occupant is b for b in birds)
+
+
+def test_flightless_birds_walk_in_along_the_ground(world: World) -> None:
+    walker = world.spawn(make_species(flightless=True, perches_on=frozenset({"ground"}), speed=10.0))[0]
+    assert walker.perch is not None
+    ys = set()
+    for _ in range(200):
+        world.update(0.1)
+        ys.add(round(walker.y, 3))
+        if walker.state == PERCHED:
+            break
+    assert walker.state == PERCHED
+    assert ys == {float(walker.perch.y)}
+    walker.leave()
+    run(world, 1)
+    assert walker.y == walker.target[1] == world.scene.ground_y
+
+
+def test_landing_call_is_said_on_touchdown(world: World) -> None:
+    bird = world.spawn(make_species(landing_call="*SPLOOSH*"))[0]
+    for _ in range(200):
+        world.update(0.1)
+        if bird.state == PERCHED:
+            break
+    assert [c.text for c in world.calls] == ["*SPLOOSH*"]
+
+
+def test_paint_masks_colour_each_cell(world: World) -> None:
+    from aviary.palette import color
+
+    bird = world.spawn(make_species(color="leaf", perch=[["(##)"]], perch_paint=[".ww."], chattiness=0.0))[0]
+    run(world, 20)
+    assert bird.state == PERCHED and bird.perch is not None
+    canvas = Canvas(world.scene.width, world.scene.height)
+    world.draw(canvas)
+    y = bird.perch.y - 1
+    x = bird.perch.x - 2
+    assert canvas.row(y)[x : x + 4] in ("(##)", ")##(")
+    assert [canvas.color_at(x + i, y) for i in range(4)] == [
+        color("leaf"),
+        color("white"),
+        color("white"),
+        color("leaf"),
+    ]
+
+
+def test_random_birds_come_from_the_habitat(world: World) -> None:
+    residents = {name for name, _ in world.scene.habitat.birds}
+    for _ in range(100):
+        world.spawn_random()
+    assert {b.species.name for b in world.birds} <= residents
