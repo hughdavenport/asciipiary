@@ -90,12 +90,12 @@ def test_the_suns_arc_follows_real_sunrise_and_sunset() -> None:
     clock = Clock(
         mode="clock",
         location=(51.48, 0.0),
-        now=lambda: datetime(2026, 12, 21, 15, 30, tzinfo=timezone(timedelta(hours=0))),
+        now=lambda: datetime(2026, 12, 21, 15, 0, tzinfo=timezone(timedelta(hours=0))),
     )
     clock.update(0.0)
     c = Canvas(100, 30)
     draw_sky(c, scene, clock, WeatherSystem(scene, random.Random(1), fixed="clear"), t=0.0)
-    # A London midwinter afternoon: the sun is about to set, so it's low in the sky.
+    # A London midwinter afternoon (sunset 15:54): the sun is low in the sky.
     row = next(y for y in range(c.height) if "-- O --" in c.row(y))
     assert row > scene.horizon_y // 2
 
@@ -148,3 +148,20 @@ def test_overcast_skies_are_grey_and_lightning_lights_them_up() -> None:
     c = Canvas(100, 30)
     paint_sky(c, scene, Clock(mode="fixed", hour=23.0), ws)
     assert c.bg_at(50, 0) == color("sky flash")
+
+
+def test_no_sun_before_sunrise_or_after_sunset() -> None:
+    # Without a location, sunrise is 6:00 and sunset 19:00.
+    for hour in (5.0, 5.5, 5.95, 19.05, 19.5):
+        assert find(sky_at(hour), "O") is None, hour
+
+
+def test_the_sun_rises_from_behind_the_hills() -> None:
+    def sun_row(hour: float) -> int | None:
+        c = sky_at(hour)
+        return next((y for y in range(c.height) if "-- O --" in c.row(y)), None)
+
+    early, noon = sun_row(7.5), sun_row(12.5)
+    assert early is not None and noon is not None
+    assert early > noon  # lower in the morning
+    assert noon <= 3  # high at midday

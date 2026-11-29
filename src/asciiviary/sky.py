@@ -101,23 +101,31 @@ def draw_sky(canvas: Canvas, scene: Scene, clock: Clock, weather: WeatherSystem,
     top = max(1, scene.horizon_y - 2)
 
     def free(x: int, y: int) -> bool:
-        return 0 <= x < w and 0 <= y < h and canvas.chars[y][x] == " " and scene.background.chars[y][x] == " "
+        """Empty sky: above the land, and nothing drawn there yet."""
+        return (
+            0 <= x < w
+            and 0 <= y < min(h, scene.skyline[x])
+            and canvas.chars[y][x] == " "
+            and scene.background.chars[y][x] == " "
+        )
 
     if not weather.current.sun:
         return  # overcast: no sun, moon or stars
 
-    # Where the sun (or moon) is: an arc from one side to the other.
+    # The sun is up from sunrise to sunset, the moon from sunset to sunrise. Each climbs
+    # out from below the horizon (behind the hills), arcs over, and sinks again.
     if phase == NIGHT:
-        start, end = clock.sunset + 1, clock.sunrise - 1 + 24  # from after dusk to before dawn
-        frac = ((clock.hour - start) % 24) / max(1.0, end - start)
+        frac = ((clock.hour - clock.sunset) % 24) / max(1.0, (clock.sunrise - clock.sunset) % 24)
         sprite, c = MOON, color("white")
     else:
-        start, end = clock.sunrise - 1, clock.sunset + 1  # from early dawn to late dusk
-        frac = (clock.hour - start) / max(1.0, end - start)
+        frac = (clock.hour - clock.sunrise) / max(1e-6, clock.sunset - clock.sunrise)
         sprite, c = scene.glyphs.sun, color("orange" if phase in (DAWN, DUSK) else "gold")
+    up = 0 <= frac <= 1
     frac = min(1.0, max(0.0, frac))
     sx = 1 + round(frac * max(0, w - len(sprite[0]) - 2))
-    sy = 1 + round((1 - math.sin(math.pi * frac)) * max(0, scene.horizon_y - 4))
+    sy = round(scene.horizon_y - math.sin(math.pi * frac) * (scene.horizon_y - 1))
+    if not up:
+        sy = h  # below the horizon: nowhere to be seen
 
     def behind_body(x: int, y: int) -> bool:
         return sx <= x < sx + len(sprite[0]) and sy <= y < sy + len(sprite)
