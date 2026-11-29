@@ -5,6 +5,7 @@ import os
 
 from .app import run
 from .habitats import HABITATS
+from .weather import KINDS
 
 
 def main() -> None:
@@ -15,6 +16,21 @@ def main() -> None:
     parser.add_argument("-u", "--utf8", action="store_true", help="use Unicode characters for nicer scenery")
     parser.add_argument(
         "--scene", choices=[h.name for h in HABITATS], default="meadow", help="where to start (s cycles)"
+    )
+    parser.add_argument(
+        "--weather",
+        choices=["random"] + [w.name for w in KINDS],
+        default="random",
+        help="random wanders with the scene; anything else stays put (w cycles, a goes random)",
+    )
+    parser.add_argument(
+        "--time",
+        choices=["cycle", "clock", "dawn", "day", "dusk", "night"],
+        default="cycle",
+        help="cycle runs a fast day; clock follows yours; or stay at one time (t skips ahead)",
+    )
+    parser.add_argument(
+        "--day-length", type=float, default=10.0, help="minutes for a whole day in the cycle (default 10)"
     )
     parser.add_argument("--seed", type=int, help="seed for a repeatable scene and birds")
     parser.add_argument("--fps", type=float, default=15.0, help="frames per second (default 15)")
@@ -35,6 +51,9 @@ def main() -> None:
             max_birds=args.max_birds,
             show_calls=not args.mute,
             habitat=args.scene,
+            weather=args.weather,
+            time=args.time,
+            day_length=max(0.1, args.day_length) * 60,
         )
     except KeyboardInterrupt:
         pass

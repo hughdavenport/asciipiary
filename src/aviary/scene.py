@@ -6,6 +6,8 @@ resized). Water ripples, so it is repainted every frame by draw_animated(),
 but only in cells that are still water: rocks, posts and roots drawn on top
 of water stay put.
 
+The sky (sun, moon, stars) is in sky.py, and clouds are in weather.py.
+
 While drawing, pieces record perches: the spots birds can land on.
 """
 
@@ -68,7 +70,6 @@ class Glyphs:
     sea: str
     foam: str
     sun: list[str]
-    cloud: list[str]
 
 
 ASCII = Glyphs(
@@ -95,7 +96,6 @@ ASCII = Glyphs(
     sea="~^~~-~",
     foam=".oO",
     sun=[" \\ | / ", "-- O --", " / | \\ "],
-    cloud=["   .--.    ", " .(    ).  ", "(___.__)__)"],
 )
 UTF8 = Glyphs(
     leaves="♣♠♣▒♣",
@@ -121,7 +121,6 @@ UTF8 = Glyphs(
     sea="≈∽≈≈∼≈",
     foam="·oO",
     sun=[" ╲ │ ╱ ", "─  ☼  ─", " ╱ │ ╲ "],
-    cloud=["   .--.    ", " .(    ).  ", "(___.__)__)"],
 )
 HILL_BLOCKS = "▁▂▃▄▅▆▇█"
 
@@ -154,11 +153,6 @@ class Scene:
         # Small terminals get a cut-down version of each scene.
         self.compact = width < 60 or height < 18
         self.tiny = width < 20 or height < 8
-        self.clouds = [
-            (rng.uniform(0, width), rng.randint(1, max(1, self.horizon_y // 3)), rng.uniform(0.3, 0.9))
-            for _ in range(max(1, width // 50))
-        ]
-        self._draw_sun()
         if self.tiny:
             self.ground()
         else:
@@ -453,10 +447,6 @@ class Scene:
 
     # ---- helpers ------------------------------------------------------------
 
-    def _draw_sun(self) -> None:
-        sun = self.glyphs.sun
-        self.background.sprite(self.width - len(sun[0]) - 3, 1, sun, color("gold"))
-
     def _add_water(self, water: Water) -> None:
         self.waters.append(water)
         self._paint_water(self.background, water, 0.0, everything=True)
@@ -500,17 +490,7 @@ class Scene:
     # ---- per frame ------------------------------------------------------
 
     def draw_animated(self, canvas: Canvas, t: float) -> None:
-        """Draw the moving parts of the scenery onto a canvas holding the background."""
-        cloud = self.glyphs.cloud
-        cw = len(cloud[0])
-        for x0, y, speed in self.clouds:
-            x = int((x0 + t * speed) % (self.width + cw)) - cw
-            for dy, line in enumerate(cloud):
-                for dx, ch in enumerate(line):
-                    cx, cy = x + dx, y + dy
-                    in_sky = 0 <= cx < self.width and 0 <= cy < self.height
-                    if ch != " " and in_sky and self.background.chars[cy][cx] == " ":
-                        canvas.put(cx, cy, ch, color("white"))
+        """Draw the moving parts of the landscape (the water) onto a canvas holding the background."""
         for water in self.waters:
             self._paint_water(canvas, water, t)
 

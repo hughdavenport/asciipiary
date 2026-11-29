@@ -26,6 +26,13 @@ PALETTE: dict[str, tuple[int, bool, int]] = {
     "pink": (5, True, 211),
     "buff": (3, False, 180),
     "sand": (3, False, 223),
+    # The same world after dark (see sky.py).
+    "night green": (2, False, 22),
+    "night brown": (3, False, 58),
+    "night sand": (3, False, 95),
+    "night grey": (0, True, 238),
+    "night white": (7, False, 250),
+    "night blue": (4, False, 17),
 }
 
 NAMES = list(PALETTE)

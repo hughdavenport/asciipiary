@@ -13,6 +13,7 @@ from .habitats import HABITATS, Habitat
 from .habitats import by_name as habitat_by_name
 from .palette import PALETTE, color
 from .scene import Scene
+from .sky import draw_sky, shade
 from .species import by_name
 from .world import World
 
@@ -24,6 +25,9 @@ BIRD_KEYS = "1234567890"  # the current scene's birds, in the order its habitat 
 CONTROLS = [
     ("r", "a random bird"),
     ("s", "next scene"),
+    ("w", "next weather (stays put)"),
+    ("a", "random weather again"),
+    ("t", "skip to the next time of day"),
     ("space", "clap! scare everyone off"),
     ("c", "chorus: everyone sings"),
     ("x", "clear the sky"),
@@ -47,6 +51,9 @@ class Aviary:
         max_birds: int = 20,
         show_calls: bool = True,
         habitat: str = "meadow",
+        weather: str = "random",
+        time: str = "cycle",
+        day_length: float = 600.0,
     ) -> None:
         self.seed = seed if seed is not None else random.randrange(1 << 30)
         self.rng = random.Random(self.seed)
@@ -57,7 +64,14 @@ class Aviary:
         self.speed_index = SPEEDS.index(1.0)
         self.habitat = habitat_by_name(habitat) or HABITATS[0]
         self.world = World(
-            self._make_scene(), rng=self.rng, autospawn=autospawn, max_birds=max_birds, utf8=utf8
+            self._make_scene(),
+            rng=self.rng,
+            autospawn=autospawn,
+            max_birds=max_birds,
+            utf8=utf8,
+            weather=weather,
+            time=time,
+            day_length=day_length,
         )
         self.world.show_calls = show_calls
 
@@ -105,6 +119,12 @@ class Aviary:
                 world.spawn(species)
         elif ch == "s":
             self.next_scene()
+        elif ch == "w":
+            world.weather.next_kind()
+        elif ch == "a":
+            world.weather.auto()
+        elif ch == "t":
+            world.clock.skip()
         elif ch == "p":
             self.paused = not self.paused
         elif ch in "+=":
@@ -133,11 +153,16 @@ class Aviary:
 
     def render(self) -> tuple[Canvas, str]:
         """The picture, and the status line to go under it."""
-        scene = self.world.scene
+        world = self.world
+        scene, t = world.scene, world.t
         canvas = Canvas(scene.width, scene.height)
         canvas.blit(scene.background)
-        scene.draw_animated(canvas, self.world.t)
-        self.world.draw(canvas)
+        world.weather.draw_back(canvas, t)  # clouds, behind the land
+        scene.draw_animated(canvas, t)  # water
+        shade(canvas, world.clock.phase)  # the light changes the land, not the sky
+        draw_sky(canvas, scene, world.clock, world.weather, t)
+        world.weather.draw_front(canvas, t)  # fog, rain, snow, lightning
+        world.draw(canvas)
         if self.show_help:
             draw_help(canvas, self.habitat, self.utf8)
         return canvas, self.status()
@@ -145,7 +170,14 @@ class Aviary:
     def status(self) -> str:
         n = len(self.world.birds)
         sep = " · " if self.utf8 else " | "
-        parts = ["aviary", self.habitat.name, f"{n} bird{'' if n == 1 else 's'}"]
+        weather = self.world.weather
+        parts = [
+            "aviary",
+            self.habitat.name,
+            self.world.clock.label(),
+            weather.current.name + (" (fixed)" if weather.fixed else ""),
+            f"{n} bird{'' if n == 1 else 's'}",
+        ]
         if self.speed != 1.0:
             parts.append(f"speed x{self.speed:g}")
         if not self.world.show_calls:

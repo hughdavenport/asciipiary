@@ -1,0 +1,101 @@
+"""Sun, moon and stars, and the light changing through the day.
+
+The sky only paints empty cells, so the sun sets behind the hills and stars
+never appear in front of a tree.
+"""
+
+import math
+
+from .canvas import Canvas
+from .daylight import Clock
+from .palette import color
+from .scene import Scene
+from .species import DAWN, DUSK, NIGHT
+from .weather import WeatherSystem
+
+MOON = [" .-.", "(  (", " `-'"]
+STARS = ".*+."
+STARS_UTF8 = "·*+∙"
+
+# How colours change as the light goes. Anything not listed stays the same.
+NIGHT_SHADE = {
+    "leaf": "night green",
+    "green": "night green",
+    "olive": "night green",
+    "brown": "night brown",
+    "bronze": "night brown",
+    "gold": "night brown",
+    "buff": "night brown",
+    "red": "night brown",
+    "orange": "night brown",
+    "sand": "night sand",
+    "grey": "night grey",
+    "dark": "night grey",
+    "white": "night white",
+    "pink": "night white",
+    "cyan": "night blue",
+    "blue": "night blue",
+    "navy": "night blue",
+    "purple": "night blue",
+}
+TWILIGHT_SHADE = {
+    "white": "pink",  # alpenglow on the snow
+    "leaf": "green",
+    "cyan": "navy",
+    "blue": "navy",
+    "sand": "buff",
+    "grey": "dark",
+}
+
+
+def shade(canvas: Canvas, phase: str) -> None:
+    """Recolour what's on the canvas for the light at this time of day."""
+    table = NIGHT_SHADE if phase == NIGHT else TWILIGHT_SHADE if phase in (DAWN, DUSK) else None
+    if table is None:
+        return
+    lookup = {color(a): color(b) for a, b in table.items()}
+    for row in canvas.colors:
+        for x, c in enumerate(row):
+            row[x] = lookup.get(c, c)
+
+
+def draw_sky(canvas: Canvas, scene: Scene, clock: Clock, weather: WeatherSystem, t: float) -> None:
+    """The sun or moon, and stars, into the empty parts of the canvas."""
+    phase = clock.phase
+    w, h = canvas.width, canvas.height
+    top = max(1, scene.horizon_y - 2)
+
+    def free(x: int, y: int) -> bool:
+        return 0 <= x < w and 0 <= y < h and canvas.chars[y][x] == " " and scene.background.chars[y][x] == " "
+
+    if not weather.current.sun:
+        return  # overcast: no sun, moon or stars
+
+    # Where the sun (or moon) is: an arc from one side to the other.
+    if phase == NIGHT:
+        frac = ((clock.hour - 20) % 24) / 9  # 8pm to 5am
+        sprite, c = MOON, color("white")
+    else:
+        frac = (clock.hour - 5) / 15  # 5am to 8pm
+        sprite, c = scene.glyphs.sun, color("orange" if phase in (DAWN, DUSK) else "gold")
+    frac = min(1.0, max(0.0, frac))
+    sx = 1 + round(frac * max(0, w - len(sprite[0]) - 2))
+    sy = 1 + round((1 - math.sin(math.pi * frac)) * max(0, scene.horizon_y - 4))
+
+    def behind_body(x: int, y: int) -> bool:
+        return sx <= x < sx + len(sprite[0]) and sy <= y < sy + len(sprite)
+
+    # Stars: fixed spots (a hash of the position), a few of them twinkling.
+    density = {NIGHT: 22, DUSK: 5, DAWN: 5}.get(phase, 0)
+    glyphs = STARS_UTF8 if scene.utf8 else STARS
+    for y in range(top if density else 0):
+        for x in range(w):
+            hsh = (x * 2654435761 ^ y * 40503) % 1000
+            if hsh < density and free(x, y) and not behind_body(x, y):
+                twinkle = (hsh + int(t * 2)) % 7 == 0
+                canvas.put(x, y, glyphs[(hsh + twinkle) % len(glyphs)], color("white" if twinkle else "grey"))
+
+    for dy, line in enumerate(sprite):
+        for dx, ch in enumerate(line):
+            if ch != " " and free(sx + dx, sy + dy):
+                canvas.put(sx + dx, sy + dy, ch, c)

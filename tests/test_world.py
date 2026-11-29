@@ -214,3 +214,50 @@ def test_random_birds_come_from_the_habitat(world: World) -> None:
     for _ in range(100):
         world.spawn_random()
     assert {b.species.name for b in world.birds} <= residents
+
+
+def test_only_night_birds_turn_up_at_night() -> None:
+    import random
+
+    from aviary.habitats import by_name
+
+    bush = Scene(110, 32, utf8=False, rng=random.Random(1), habitat=by_name("bush"))
+    world = World(bush, rng=random.Random(2), autospawn=False, time="night")
+    for _ in range(200):
+        world.spawn_random()
+    names = {b.species.name for b in world.birds}
+    assert names and names <= {"morepork", "kiwi"}
+
+
+def test_day_birds_go_to_bed_when_night_falls(world: World) -> None:
+    from aviary.daylight import Clock
+
+    birds = [world.spawn(make_species())[0] for _ in range(4)]
+    run(world, SETTLE)
+    assert all(b.state == PERCHED for b in birds)
+    world.clock = Clock.from_option("night")
+    owl = world.spawn(make_species(name="owl", active=frozenset({"night"})))[0]
+    run(world, 40)
+    assert all(b.state == LEAVING or b not in world.birds for b in birds)
+    assert owl.state == PERCHED
+
+
+def test_the_dawn_chorus_is_louder_than_the_day() -> None:
+    import random
+
+    from aviary.daylight import Clock
+
+    counts = {}
+    for phase in ("dawn", "day"):
+        world = World(Scene(100, 30, utf8=False, rng=random.Random(1)), rng=random.Random(3), autospawn=False)
+        world.clock = Clock.from_option(phase)
+        for _ in range(4):
+            world.spawn(make_species(chattiness=0.2))
+        run(world, SETTLE)
+        said = 0
+        for _ in range(300):
+            before = len(world.calls)
+            world.update(0.1)
+            said += max(0, len(world.calls) - before)
+        counts[phase] = said
+    assert counts["dawn"] > counts["day"] * 2

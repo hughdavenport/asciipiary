@@ -10,16 +10,20 @@ from dataclasses import dataclass, field
 
 from . import events
 from .canvas import Canvas
+from .daylight import Clock
 from .palette import PAINT, color
 from .scene import Perch, Scene
-from .species import Species, by_name
+from .species import DAWN, DAYTIME, Species, by_name
 from .sprites import Sprite, mirror, size
+from .weather import THUNDER, WeatherSystem
 
 ARRIVING, PERCHED, LEAVING = "arriving", "perched", "leaving"
 
 FLAPS_PER_SECOND = 6.0
 CALL_SECONDS = 2.5
 CALL_RISE = 0.8  # rows per second
+DAWN_CHORUS = 4.0  # how much chattier day birds are at dawn
+WIND_DRIFT = 0.4  # how much of the wind's speed pushes a flying bird along
 
 
 @dataclass(eq=False)
@@ -120,6 +124,8 @@ class Bird:
         if dist > step:
             self.x += dx / dist * step
             self.y += dy / dist * step
+            if not self.species.flightless:
+                self.x += self.world.weather.current.wind * WIND_DRIFT * dt
         elif self.state == ARRIVING and self.perch is not None:
             self.x, self.y = self.perch.x, self.perch.y
             self.state = PERCHED
@@ -163,7 +169,11 @@ class World:
         autospawn: bool = True,
         max_birds: int = 20,
         utf8: bool = False,
+        weather: str = "clear",
+        time: str = "day",
+        day_length: float = 600.0,
     ) -> None:
+        """`weather` is a kind from weather.py, or "random"; `time` is a --time option (see daylight.py)."""
         self.scene = scene
         self.rng = rng
         self.autospawn = autospawn
@@ -175,6 +185,12 @@ class World:
         self.t = 0.0
         self._next_flock = 0
         self._spawn_timer = 1.0
+        self.last_dt = 0.0  # length of the latest update, for rules that work per second
+        # The weather gets its own random stream, so changing it doesn't change the birds.
+        self.weather = WeatherSystem(
+            scene, random.Random(rng.random()), fixed=None if weather == "random" else weather
+        )
+        self.clock = Clock.from_option(time, day_length=day_length)
 
     # ---- making birds ---------------------------------------------------
 
@@ -227,9 +243,10 @@ class World:
     def residents(self) -> list[tuple[Species, float]]:
         """Who might turn up here right now, and how often."""
         out = []
+        phase = self.clock.phase
         for name, weight in self.scene.habitat.birds:
             species = by_name(name)
-            if species is not None and self.fits(species):
+            if species is not None and self.fits(species) and phase in species.active:
                 out.append((species, weight))
         return out
 
@@ -248,10 +265,10 @@ class World:
 
     # ---- things that happen ---------------------------------------------
 
-    def startle(self) -> None:
+    def startle(self, sound: str = "*CLAP*") -> None:
         """Something loud happened: everyone scatters."""
         mid = self.scene.width / 2
-        self.calls.append(Call(int(mid) - 3, self.scene.horizon_y, "*CLAP*", color("white")))
+        self.calls.append(Call(int(mid) - len(sound) // 2, self.scene.horizon_y, sound, color("white")))
         for bird in self.birds:
             bird.leave(away_from=mid)
 
@@ -299,6 +316,7 @@ class World:
             else:
                 bird.leave()
         self.scene = scene
+        self.weather.set_scene(scene)
         for bird in self.birds:
             if bird.is_leaving:
                 bird.target = (-12.0 if bird.exit_side < 0 else scene.width + 12.0, bird.target[1])
@@ -308,6 +326,13 @@ class World:
     def perched(self) -> list[Bird]:
         return [b for b in self.birds if b.state == PERCHED]
 
+    def chattiness(self, bird: Bird) -> float:
+        """How likely a bird is to call, this second. Day birds sing their hearts out at dawn."""
+        rate = bird.species.chattiness
+        if self.clock.phase == DAWN and bird.species.active == DAYTIME:
+            rate *= DAWN_CHORUS
+        return rate * (0.5 if self.weather.current.rain else 1.0)
+
     def on_screen(self, bird: Bird) -> bool:
         return 0 <= bird.x < self.scene.width and bird.y >= 0
 
@@ -315,10 +340,14 @@ class World:
 
     def update(self, dt: float) -> None:
         dt = min(dt, 0.5)  # don't teleport birds after a stall
+        self.last_dt = dt
         self.t += dt
+        self.clock.update(dt)
+        if self.weather.update(dt):
+            self.startle(THUNDER)
         for bird in list(self.birds):
             bird.update(dt)
-            if bird in self.birds and self.rng.random() < bird.species.chattiness * dt:
+            if bird in self.birds and self.rng.random() < self.chattiness(bird) * dt:
                 self.say(bird, self.rng.choice(bird.species.calls))
         for rule in events.TICK_RULES:
             rule(self)
@@ -330,7 +359,7 @@ class World:
         if self.autospawn:
             self._spawn_timer -= dt
             if self._spawn_timer <= 0:
-                self._spawn_timer = self.rng.uniform(1.5, 5.0)
+                self._spawn_timer = self.rng.uniform(1.5, 5.0) / self.weather.current.activity
                 if len(self.birds) < self.max_birds:
                     self.spawn_random()
 

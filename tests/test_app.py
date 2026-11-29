@@ -8,7 +8,7 @@ from .conftest import run
 
 
 def make(**kw: object) -> Aviary:
-    opts: dict[str, object] = dict(width=100, height=31, seed=42, autospawn=False)
+    opts: dict[str, object] = dict(width=100, height=31, seed=42, autospawn=False, weather="clear", time="day")
     opts.update(kw)
     return Aviary(**opts)  # type: ignore[arg-type]
 
@@ -178,3 +178,36 @@ def test_tiny_terminal_still_renders() -> None:
         app.handle_key(ord("1"))
         app.tick(0.5)
         app.render()
+
+
+def test_w_cycles_and_fixes_the_weather_and_a_sets_it_free() -> None:
+    app = make(weather="clear")
+    app.handle_key(ord("w"))
+    assert app.world.weather.current.name != "clear"
+    assert app.world.weather.fixed
+    assert app.world.weather.current.name in app.render()[1]
+    app.handle_key(ord("a"))
+    assert not app.world.weather.fixed
+
+
+def test_t_skips_to_the_next_part_of_the_day() -> None:
+    app = make(time="day")
+    app.handle_key(ord("t"))
+    assert app.world.clock.phase == "dusk"
+    assert "dusk" in app.render()[1]
+
+
+def test_start_with_chosen_weather_and_time() -> None:
+    app = make(weather="snow", time="night", day_length=60.0)
+    assert app.world.weather.current.name == "snow" and app.world.weather.fixed
+    assert app.world.clock.phase == "night"
+    app = make(time="cycle", day_length=60.0)
+    assert app.world.clock.day_length == 60.0
+
+
+def test_help_lists_the_weather_and_time_keys() -> None:
+    app = make()
+    app.handle_key(ord("?"))
+    text = screen_text(app)
+    for words in ("next weather", "random weather", "time of day"):
+        assert words in text

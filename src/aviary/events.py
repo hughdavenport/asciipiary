@@ -48,5 +48,16 @@ def flocks_stick_together(world: "World") -> None:
             bird.leave(side=leaving[bird.flock_id])
 
 
+def bedtime(world: "World") -> None:
+    """Birds that aren't about at this time of day drift away (day birds at night, owls by day)."""
+    phase = world.clock.phase
+    for bird in world.birds:
+        if phase not in bird.species.active and not bird.is_leaving:
+            if world.rng.random() < BEDTIME_RATE * world.last_dt:
+                bird.leave()
+
+
+BEDTIME_RATE = 0.25  # chance per second that an out-of-hours bird heads home
+
 LANDING_RULES = [bossy_bird_chases_others_off]
-TICK_RULES = [predators_scare_timid_birds, flocks_stick_together]
+TICK_RULES = [predators_scare_timid_birds, flocks_stick_together, bedtime]

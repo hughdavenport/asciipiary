@@ -129,3 +129,22 @@ def test_resizing_the_terminal_redraws_to_fit() -> None:
     finally:
         code = term.close()
     assert code == 0
+
+
+def test_scene_weather_and_time_flags() -> None:
+    term = Terminal("--seed", "3", "--scene", "coast", "--weather", "rain", "--time", "night")
+    try:
+        term.pump(1.5)
+        text = term.text()
+        status = term.screen.display[ROWS - 1]
+        for word in ("coast", "night", "rain"):
+            assert word in status, status
+        assert sum(text.count(ch) for ch in "|\\/") > 10  # it's raining
+        term.send(b"w")
+        term.pump(0.5)
+        assert "storm" in term.screen.display[ROWS - 1]  # rain -> storm is next in the list
+        term.send(b"q")
+        term.pump(1.0)
+    finally:
+        code = term.close()
+    assert code == 0
