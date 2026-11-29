@@ -45,3 +45,13 @@ def test_perches_are_on_something() -> None:
     scene = Scene(100, 30, utf8=False, rng=random.Random(3))
     for p in scene.perches:
         assert scene.background.chars[p.y][p.x] != " ", p
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_trees_never_grow_in_the_pond(seed: int) -> None:
+    scene = Scene(100, 30, utf8=False, rng=random.Random(seed))
+    assert scene.pond is not None
+    x0, x1 = scene.pond
+    for cx in scene.tree_xs:
+        # Roots reach two cells either side of the trunk; the bank sits just outside the water.
+        assert cx + 2 < x0 - 1 or cx - 2 > x1, (cx, scene.pond)

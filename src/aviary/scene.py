@@ -93,6 +93,7 @@ class Scene:
         self.ground_y = height - 1
         self.horizon_y = max(1, int(height * 0.6))
         self.pond: tuple[int, int] | None = None  # (x0, x1) of the water, if there is a pond
+        self.tree_xs: list[int] = []  # trunk centre of each tree
         self.clouds = [
             (rng.uniform(0, width), rng.randint(1, max(1, self.horizon_y // 3)), rng.uniform(0.3, 0.9))
             for _ in range(max(1, width // 50))
@@ -109,7 +110,8 @@ class Scene:
             self._draw_pond()
         if self.width >= 30 and self.height >= 10:
             self._draw_wire()
-        for i, cx in enumerate(self._tree_positions()):
+        self.tree_xs = self._tree_positions()
+        for i, cx in enumerate(self.tree_xs):
             self._draw_tree(cx, f"tree{i}")
         self._settle_perches()
 
@@ -195,9 +197,15 @@ class Scene:
     def _tree_positions(self) -> list[int]:
         if self.width < 20 or self.height < 8:
             return []
-        count = max(1, min(5, self.width // 32))
-        slot = self.width / count
-        return [int(slot * (i + 0.5) + self.rng.uniform(-slot / 6, slot / 6)) for i in range(count)]
+        # Trees grow on dry land: to the right of the pond, clear of its bank and their own roots.
+        start = self.pond[1] + 4 if self.pond else 0
+        land = self.width - start
+        count = max(1, min(5, land // 30))
+        slot = land / count
+        return [
+            max(start, int(start + slot * (i + 0.5) + self.rng.uniform(-slot / 6, slot / 6)))
+            for i in range(count)
+        ]
 
     def _draw_tree(self, cx: int, group: str) -> None:
         g = self.glyphs

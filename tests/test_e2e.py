@@ -5,6 +5,7 @@ import os
 import pty
 import resource
 import select
+import signal
 import struct
 import subprocess
 import sys
@@ -53,6 +54,12 @@ class Terminal:
                     return
                 self.stream.feed(data)
 
+    def resize(self, cols: int, rows: int) -> None:
+        """Resize the pty and tell the app, as a terminal emulator would."""
+        fcntl.ioctl(self.master, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+        self.screen.resize(rows, cols)
+        self.proc.send_signal(signal.SIGWINCH)
+
     def send(self, keys: bytes) -> None:
         os.write(self.master, keys)
 
@@ -96,6 +103,27 @@ def test_utf8_flag_draws_unicode_scenery() -> None:
     try:
         term.pump(1.0)
         assert any(ord(ch) > 127 for ch in term.text())
+        term.send(b"q")
+        term.pump(1.0)
+    finally:
+        code = term.close()
+    assert code == 0
+
+
+def test_resizing_the_terminal_redraws_to_fit() -> None:
+    term = Terminal("--seed", "3", "--no-spawn")
+    try:
+        term.pump(1.0)
+        term.send(b"w")
+        term.pump(0.5)
+        for cols, rows in [(60, 18), (140, 40), (20, 6), (100, 30)]:
+            term.resize(cols, rows)
+            term.pump(1.0)
+            assert term.proc.poll() is None, f"crashed at {cols}x{rows}"
+            lines = term.screen.display
+            assert "aviary" in lines[rows - 1], f"status line not on the last row at {cols}x{rows}"
+            # The ground spans the full new width.
+            assert len(lines[rows - 2].rstrip()) == cols, (cols, rows, lines[rows - 2])
         term.send(b"q")
         term.pump(1.0)
     finally:
