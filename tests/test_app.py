@@ -4,7 +4,6 @@ import pytest
 
 from asciiviary.app import Aviary
 from asciiviary.habitats import HABITATS
-from asciiviary.species import by_name
 from asciiviary.world import PERCHED
 
 from .conftest import run
@@ -26,14 +25,13 @@ def digit(i: int) -> int:
     return ord(str((i + 1) % 10))
 
 
-def test_digit_keys_spawn_the_scenes_birds_in_order() -> None:
+def test_digit_keys_spawn_the_listed_birds_in_order() -> None:
     for habitat in HABITATS:
-        for i, (name, _) in enumerate(habitat.birds):
-            species = by_name(name)
-            assert species is not None
-            app = make(habitat=habitat.name, time="day" if "day" in species.active else "night")
-            assert app.handle_key(digit(i))
-            assert {b.species.name for b in app.world.birds} == {name}, (habitat.name, i)
+        for time in ("dawn", "day", "dusk", "night"):
+            for i, species in enumerate(make(habitat=habitat.name, time=time).available()):
+                app = make(habitat=habitat.name, time=time)
+                assert app.handle_key(digit(i))
+                assert {b.species.name for b in app.world.birds} == {species.name}, (habitat.name, time, i)
 
 
 def test_digit_with_no_bird_does_nothing() -> None:
@@ -75,15 +73,13 @@ def test_q_quits() -> None:
     assert make().handle_key(ord("q")) is False
 
 
-def test_help_toggles_and_lists_this_scenes_birds_with_their_keys() -> None:
+def test_help_toggles_and_lists_the_birds_about_now_with_their_keys() -> None:
     app = make(habitat="bush")
     assert "bellbird" not in screen_text(app)
     app.handle_key(ord("?"))
     text = screen_text(app)
     assert "bush" in text
-    for i, (name, _) in enumerate(app.world.scene.habitat.birds):
-        species = by_name(name)
-        assert species is not None
+    for i, species in enumerate(app.available()):
         assert f"[{chr(digit(i))}] {species.label(utf8=False)}" in text
     app.handle_key(ord("?"))
     assert "bellbird" not in screen_text(app)
@@ -303,31 +299,42 @@ def test_glow_worms_shine_at_night_only() -> None:
     assert glowing("day") == 0
 
 
-def key_for(app: Aviary, name: str) -> int:
-    i = [n for n, _ in app.habitat.birds].index(name)
-    return digit(i)
+def menu(habitat: str, time: str) -> set[str]:
+    return {s.name for s in make(habitat=habitat, time=time).available()}
 
 
-def test_night_creatures_wont_come_out_in_the_day() -> None:
-    app = make(habitat="bush", time="day")
-    app.world.calls.clear()
-    app.handle_key(key_for(app, "kiwi"))
-    assert not app.world.birds
-    assert any("kiwi" in c.text and "dark" in c.text for c in app.world.calls)
+NIGHT_ONLY = {"kiwi", "kakapo", "morepork", "pekapeka"}
 
 
-def test_day_birds_stay_in_bed_at_night() -> None:
+def test_the_daytime_menu_has_no_night_creatures() -> None:
+    day = menu("bush", "day")
+    assert "tui" in day and not day & NIGHT_ONLY
+
+
+def test_the_night_menu_has_only_night_creatures() -> None:
+    night = menu("bush", "night")
+    assert NIGHT_ONLY <= night
+    assert "tui" not in night and "bellbird" not in night
+
+
+def test_dawn_and_dusk_menus_have_both() -> None:
+    for time in ("dawn", "dusk"):
+        both = menu("bush", time)
+        assert "tui" in both and "kiwi" in both, time
+
+
+def test_keys_follow_the_menu() -> None:
     app = make(habitat="bush", time="night")
-    app.world.calls.clear()
-    app.handle_key(key_for(app, "tui"))
-    assert not app.world.birds
-    assert any("tui" in c.text and "morning" in c.text for c in app.world.calls)
+    first = app.available()[0]
+    app.handle_key(ord("1"))
+    assert {b.species.name for b in app.world.birds} == {first.name}
+    assert "night" in first.active
 
 
-def test_night_creatures_come_when_called_at_night() -> None:
+def test_help_says_whats_about_now() -> None:
     app = make(habitat="bush", time="night")
-    app.handle_key(key_for(app, "kiwi"))
-    assert {b.species.name for b in app.world.birds} == {"kiwi"}
+    app.handle_key(ord("?"))
+    assert "about at night" in screen_text(app)
 
 
 def test_help_shows_names_with_macrons_only_in_utf8() -> None:
@@ -350,13 +357,6 @@ def test_l_lists_the_birds_here_now() -> None:
     assert "2 kereru (NZ pigeon)" in text
     app.handle_key(ord("l"))
     assert "kereru (NZ pigeon)" not in screen_text(app)
-
-
-def test_hints_use_the_proper_name() -> None:
-    app = make(habitat="bush", time="day", utf8=True)
-    app.world.calls.clear()
-    app.handle_key(key_for(app, "kakapo"))
-    assert any("kākāpō" in c.text for c in app.world.calls)
 
 
 def test_the_birds_list_sits_in_the_top_left_corner() -> None:

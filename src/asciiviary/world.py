@@ -14,7 +14,7 @@ from .canvas import Canvas
 from .daylight import Clock
 from .palette import PAINT, color
 from .scene import Perch, Scene
-from .species import DAWN, DAYTIME, Species, by_name
+from .species import DAWN, DAY, DAYTIME, DUSK, NIGHT, Species, by_name
 from .sprites import Sprite, mirror, size
 from .weather import THUNDER, WeatherSystem
 
@@ -27,6 +27,9 @@ FLAPS_PER_SECOND = 6.0
 CALL_SECONDS = 2.5
 CALL_RISE = 0.8  # rows per second
 DAWN_CHORUS = 4.0  # how much chattier day birds are at dawn
+# At dawn and dusk, birds whose time is coming turn up more, and those whose time is ending, less.
+RISING, FADING = 2.0, 0.5
+NEXT_PHASE = {DAWN: DAY, DUSK: NIGHT}
 WIND_DRIFT = 0.4  # how much of the wind's speed pushes a flying bird along
 
 
@@ -270,12 +273,18 @@ class World:
         return flock
 
     def residents(self) -> list[tuple[Species, float]]:
-        """Who might turn up here right now, and how often."""
+        """Who might turn up here right now, and how often.
+
+        At dawn and dusk, the birds whose time is coming are favoured.
+        """
         out = []
         phase = self.clock.phase
+        coming = NEXT_PHASE.get(phase)
         for name, weight in self.scene.habitat.birds:
             species = by_name(name)
             if species is not None and self.fits(species) and phase in species.active:
+                if coming is not None:
+                    weight *= RISING if coming in species.active else FADING
                 out.append((species, weight))
         return out
 
@@ -300,12 +309,6 @@ class World:
         self.calls.append(Call(int(mid) - len(sound) // 2, self.scene.horizon_y, sound, color("white")))
         for bird in self.birds:
             bird.leave(away_from=mid)
-
-    def hint(self, text: str) -> None:
-        """A message floating up from the middle of the scene."""
-        self.calls.append(
-            Call(max(0, (self.scene.width - len(text)) // 2), self.scene.horizon_y, text, color("white"))
-        )
 
     def chorus(self) -> None:
         """Every perched bird sings at once."""

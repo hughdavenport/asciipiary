@@ -17,7 +17,7 @@ from .habitats import by_name as habitat_by_name
 from .palette import NAMES, PALETTE, color
 from .scene import Scene
 from .sky import draw_glows, draw_sky, paint_sky, shade
-from .species import by_name
+from .species import Species, by_name
 from .world import World
 
 if TYPE_CHECKING:
@@ -134,17 +134,10 @@ class Aviary:
         if ch == "q":
             return False
         elif ch in BIRD_KEYS:
+            birds = self.available()
             i = BIRD_KEYS.index(ch)
-            birds = self.habitat.birds
-            species = by_name(birds[i][0]) if i < len(birds) else None
-            if species is None:
-                pass
-            elif world.clock.phase in species.active:
-                world.spawn(species)
-            elif "night" in species.active:
-                world.hint(f"{species.short(self.utf8)} only comes out after dark")
-            else:
-                world.hint(f"{species.short(self.utf8)} is asleep till morning")
+            if i < len(birds):
+                world.spawn(birds[i])
         elif ch == "s":
             self.next_scene()
         elif ch == "w":
@@ -181,6 +174,12 @@ class Aviary:
             world.utf8 = self.utf8
             world.set_scene(self._make_scene())
         return True
+
+    def available(self) -> list[Species]:
+        """The scene's birds that are about at this time of day, in the order of the 1-9,0 keys."""
+        phase = self.world.clock.phase
+        birds = (by_name(name) for name, _ in self.habitat.birds)
+        return [s for s in birds if s is not None and phase in s.active][: len(BIRD_KEYS)]
 
     def tick(self, dt: float) -> None:
         if self.paused:
@@ -225,7 +224,8 @@ class Aviary:
         world.weather.draw_front(canvas, t)  # fog, rain, snow, lightning
         world.draw(canvas)
         if self.show_help:
-            draw_box(canvas, "asciiviary keys", help_lines(self.habitat, self.utf8), self.utf8)
+            lines = help_lines(self.habitat, self.available(), world.clock.phase, self.utf8)
+            draw_box(canvas, "asciiviary keys", lines, self.utf8)
         elif self.show_here:
             title = f"about in the {self.habitat.name}"
             draw_box(canvas, title, here_lines(world, self.utf8), self.utf8, corner=True)
@@ -256,12 +256,10 @@ class Aviary:
         return (" " + sep.join(parts))[: self.width - 1]
 
 
-def help_lines(habitat: Habitat, utf8: bool = False) -> list[str]:
-    lines = [f"Birds of the {habitat.name}:"]
-    for key, (name, _) in zip(BIRD_KEYS, habitat.birds, strict=False):
-        species = by_name(name)
-        if species is None:
-            continue
+def help_lines(habitat: Habitat, birds: list[Species], phase: str, utf8: bool = False) -> list[str]:
+    when = {"day": "by day", "night": "at night"}.get(phase, f"at {phase}")
+    lines = [f"Birds about {when} in the {habitat.name}:"]
+    for key, species in zip(BIRD_KEYS, birds, strict=False):
         notes = []
         if species.flock[1] > 1:
             notes.append("flock")

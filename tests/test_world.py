@@ -308,3 +308,22 @@ def test_flutterers_jink_about_more_than_steady_fliers(world: World) -> None:
             offsets.append(bird.bob())
         spread[bird] = max(offsets) - min(offsets)
     assert spread[bat] > spread[steady] * 2
+
+
+def test_twilight_favours_whoever_s_time_is_coming() -> None:
+    import random
+
+    from asciiviary.daylight import Clock
+    from asciiviary.habitats import by_name
+
+    bush = Scene(110, 32, utf8=False, rng=random.Random(1), habitat=by_name("bush"))
+    world = World(bush, rng=random.Random(2), autospawn=False)
+    base = dict(bush.habitat.birds)
+    for phase, rising, fading in (("dusk", "kiwi", "tui"), ("dawn", "tui", "kiwi")):
+        world.clock = Clock.from_option(phase)
+        weights = {s.name: w for s, w in world.residents()}
+        assert weights[rising] > base[rising], phase
+        assert weights[fading] < base[fading], phase
+    world.clock = Clock.from_option("day")
+    weights = {s.name: w for s, w in world.residents()}
+    assert weights["tui"] == base["tui"]

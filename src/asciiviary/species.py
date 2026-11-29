@@ -26,7 +26,7 @@ TREE, WIRE, WATER, GROUND, ROCK = "tree", "wire", "water", "ground", "rock"
 # Times of day (see daylight.py).
 DAWN, DAY, DUSK, NIGHT = "dawn", "day", "dusk", "night"
 DAYTIME = frozenset({DAWN, DAY, DUSK})
-NIGHTTIME = frozenset({DUSK, NIGHT})
+NIGHTTIME = frozenset({DUSK, NIGHT, DAWN})
 
 
 @dataclass(frozen=True)
@@ -475,7 +475,7 @@ CATALOGUE: list[Species] = [
         stay=(15.0, 40.0),
         chattiness=0.1,
         flightless=True,
-        active=frozenset({NIGHT}),
+        active=NIGHTTIME,
     ),
     # ---- wetland ----
     Species(
