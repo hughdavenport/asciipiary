@@ -1,0 +1,39 @@
+import argparse
+import curses
+import locale
+import os
+
+from .app import run
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        prog="aviary",
+        description="An ASCII aviary: birds fly in, perch, sing, and scatter. Press ? for keys.",
+    )
+    parser.add_argument("-u", "--utf8", action="store_true", help="use Unicode characters for nicer scenery")
+    parser.add_argument("--seed", type=int, help="seed for a repeatable scene and birds")
+    parser.add_argument("--fps", type=float, default=15.0, help="frames per second (default 15)")
+    parser.add_argument("--max-birds", type=int, default=20, help="most birds that turn up by themselves")
+    parser.add_argument("--no-spawn", action="store_true", help="only birds you call in with keys")
+    parser.add_argument("--mute", action="store_true", help="start with bird calls hidden")
+    args = parser.parse_args()
+
+    locale.setlocale(locale.LC_ALL, "")  # lets curses draw UTF-8
+    os.environ.setdefault("ESCDELAY", "25")  # don't make Esc wait a whole second
+    try:
+        curses.wrapper(
+            run,
+            fps=max(1.0, min(60.0, args.fps)),
+            seed=args.seed,
+            utf8=args.utf8,
+            autospawn=not args.no_spawn,
+            max_birds=args.max_birds,
+            show_calls=not args.mute,
+        )
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

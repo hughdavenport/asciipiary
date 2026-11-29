@@ -1,0 +1,54 @@
+from aviary.canvas import Canvas
+
+
+def test_new_canvas_is_blank() -> None:
+    c = Canvas(4, 2)
+    assert c.row(0) == "    "
+    assert c.row(1) == "    "
+
+
+def test_put_and_clip() -> None:
+    c = Canvas(3, 2)
+    c.put(1, 1, "x", color=5)
+    c.put(-1, 0, "a")
+    c.put(3, 0, "a")
+    c.put(0, 2, "a")
+    assert c.row(0) == "   "
+    assert c.row(1) == " x "
+    assert c.color_at(1, 1) == 5
+
+
+def test_text_is_opaque() -> None:
+    c = Canvas(5, 1)
+    c.text(0, 0, "abcde")
+    c.text(1, 0, "x y")
+    assert c.row(0) == "ax ye"
+
+
+def test_sprite_spaces_are_transparent_and_clipped() -> None:
+    c = Canvas(5, 2)
+    c.text(0, 0, ".....")
+    c.text(0, 1, ".....")
+    c.sprite(3, 0, ["a b", "cde"], color=2)
+    assert c.row(0) == "...a."
+    assert c.row(1) == "...cd"
+    assert c.color_at(3, 0) == 2
+    assert c.color_at(4, 0) == 0
+
+
+def test_runs_group_by_color() -> None:
+    c = Canvas(5, 1)
+    c.text(0, 0, "aa", color=1)
+    c.text(2, 0, "bbb", color=2)
+    assert c.runs(0) == [(0, "aa", 1), (2, "bbb", 2)]
+
+
+def test_blit_copies_another_canvas() -> None:
+    bg = Canvas(3, 1)
+    bg.text(0, 0, "xyz", color=3)
+    c = Canvas(3, 1)
+    c.blit(bg)
+    assert c.row(0) == "xyz"
+    assert c.color_at(2, 0) == 3
+    c.put(0, 0, "q")
+    assert bg.row(0) == "xyz"

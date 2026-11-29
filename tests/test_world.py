@@ -1,0 +1,162 @@
+from aviary.canvas import Canvas
+from aviary.scene import Scene
+from aviary.world import ARRIVING, LEAVING, PERCHED, World
+
+from .conftest import make_species, run
+
+SETTLE = 10  # seconds: long enough to fly in from off screen and land
+
+
+def perches_of(scene: Scene, kind: str) -> list:  # type: ignore[type-arg]
+    return [p for p in scene.perches if p.kind == kind]
+
+
+def test_spawned_bird_starts_offscreen_and_lands_on_a_perch(world: World) -> None:
+    bird = world.spawn(make_species())[0]
+    assert bird.state == ARRIVING
+    assert bird.x < 0 or bird.x >= world.scene.width
+    run(world, 20)
+    assert bird.state == PERCHED
+    assert bird.perch is not None
+    assert bird.perch.kind in {"tree", "wire"}
+    assert (round(bird.x), round(bird.y)) == (bird.perch.x, bird.perch.y)
+
+
+def test_two_birds_never_share_a_perch(world: World) -> None:
+    birds = [world.spawn(make_species())[0] for _ in range(10)]
+    perches = [b.perch for b in birds]
+    assert None not in perches
+    assert len({id(p) for p in perches}) == len(perches)
+
+
+def test_bird_leaves_after_its_stay_and_is_removed(world: World) -> None:
+    bird = world.spawn(make_species(stay=(2.0, 2.0)))[0]
+    run(world, 20)
+    assert bird.state == LEAVING
+    run(world, 40)
+    assert bird not in world.birds
+
+
+def test_bird_with_nowhere_to_land_flies_straight_through(world: World) -> None:
+    bird = world.spawn(make_species(perches_on=frozenset()))[0]
+    assert bird.perch is None
+    run(world, 30)
+    assert bird not in world.birds
+
+
+def test_predator_overhead_scares_off_timid_birds(world: World) -> None:
+    small = [world.spawn(make_species())[0] for _ in range(3)]
+    brave = world.spawn(make_species(name="brave", timid=False))[0]
+    run(world, SETTLE)
+    assert all(b.state == PERCHED for b in small + [brave])
+    world.spawn(make_species(name="hawk", predator=True, timid=False, perches_on=frozenset()))
+    run(world, SETTLE)
+    assert all(b.state == LEAVING for b in small)
+    assert brave.state == PERCHED
+
+
+def test_bossy_bird_landing_scatters_other_species_on_the_same_tree(world: World) -> None:
+    tree = [p for p in perches_of(world.scene, "tree") if p.group == "tree0"]
+    wire = perches_of(world.scene, "wire")
+    meek_on_tree = [world.spawn(make_species(), perch=p)[0] for p in tree[:2]]
+    meek_on_wire = world.spawn(make_species(), perch=wire[0])[0]
+    same_kind = world.spawn(make_species(name="bully"), perch=tree[2])[0]
+    run(world, SETTLE)
+    assert all(b.state == PERCHED for b in meek_on_tree + [meek_on_wire, same_kind])
+
+    world.spawn(make_species(name="bully", bossiness=5), perch=tree[3])
+    run(world, SETTLE)
+    assert all(b.state == LEAVING for b in meek_on_tree)
+    assert meek_on_wire.state == PERCHED
+    assert same_kind.state == PERCHED
+
+
+def test_flock_arrives_together_and_leaves_together(world: World) -> None:
+    flock = world.spawn(make_species(flock=(5, 5), stay=(100.0, 100.0)))
+    assert len(flock) == 5
+    assert len({b.flock_id for b in flock}) == 1
+    run(world, SETTLE)
+    assert all(b.state == PERCHED for b in flock)
+    flock[0].leave()
+    world.update(0.1)
+    assert all(b.state == LEAVING for b in flock)
+
+
+def test_startle_sends_everyone_away(world: World) -> None:
+    birds = [world.spawn(make_species())[0] for _ in range(4)]
+    run(world, SETTLE)
+    world.startle()
+    assert all(b.state == LEAVING for b in birds)
+
+
+def test_chorus_makes_every_perched_bird_call(world: World) -> None:
+    for _ in range(4):
+        world.spawn(make_species(calls=("~la~",)))
+    run(world, SETTLE)
+    world.calls.clear()
+    world.chorus()
+    assert len(world.calls) == 4
+    assert all(c.text == "~la~" for c in world.calls)
+
+
+def test_calls_drift_up_and_fade(world: World) -> None:
+    world.spawn(make_species(chattiness=1000.0))
+    world.update(0.1)
+    call = world.calls[0]
+    y0 = call.y
+    run(world, 0.5)
+    assert call.y < y0
+    run(world, 10)
+    assert call not in world.calls
+
+
+def test_utf8_calls_use_music_notes(scene: Scene) -> None:
+    import random
+
+    world = World(scene, rng=random.Random(5), autospawn=False, utf8=True)
+    world.spawn(make_species(calls=("~la~",), chattiness=1000.0))
+    world.update(0.1)
+    assert world.calls[0].text == "♪la♪"
+
+
+def test_birds_are_drawn_standing_on_their_perch(world: World) -> None:
+    bird = world.spawn(make_species(perch=[["(o>"]]))[0]
+    run(world, 20)
+    assert bird.perch is not None
+    canvas = Canvas(world.scene.width, world.scene.height)
+    world.draw(canvas)
+    row = canvas.row(bird.perch.y - 1)
+    assert "(o>" in row or "<o)" in row
+
+
+def test_autospawn_keeps_the_sky_busy(scene: Scene) -> None:
+    import random
+
+    world = World(scene, rng=random.Random(9), autospawn=True, max_birds=12)
+    seen = 0
+    for _ in range(600):
+        world.update(0.1)
+        seen = max(seen, len(world.birds))
+    assert seen > 0
+    assert seen <= 12 + 12  # one flock may overshoot the cap by its own size
+
+
+def test_resizing_sends_stranded_birds_away(world: World) -> None:
+    import random
+
+    bird = world.spawn(make_species())[0]
+    run(world, 20)
+    world.set_scene(Scene(30, 10, utf8=False, rng=random.Random(2)))
+    assert bird.state == LEAVING
+    assert bird.perch is None
+
+
+def test_new_scene_with_the_same_perches_keeps_birds_where_they_are(world: World) -> None:
+    import random
+
+    birds = [world.spawn(make_species())[0] for _ in range(3)]
+    run(world, 20)
+    twin = Scene(world.scene.width, world.scene.height, utf8=True, rng=random.Random(1234))
+    world.set_scene(twin)
+    assert all(b.state == PERCHED for b in birds)
+    assert all(b.perch in twin.perches and b.perch.occupant is b for b in birds)

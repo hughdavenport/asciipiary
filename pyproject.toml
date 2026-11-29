@@ -1,0 +1,45 @@
+[project]
+name = "aviary"
+version = "0.1.0"
+description = "An ASCII aviary for your terminal: birds fly in, perch, sing, and scatter."
+readme = "README.md"
+authors = [
+    { name = "Hugh Davenport", email = "hugh@sharesies.co.nz" }
+]
+requires-python = "==3.13.9"
+dependencies = []
+
+[project.scripts]
+aviary = "aviary.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest~=8.0",
+    "pytest-xdist~=3.0",
+    "ruff~=0.6",
+    "mypy~=1.10",
+    "pyte~=0.8",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.15,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 111
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["pyte", "pyte.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--numprocesses auto --maxprocesses 12"

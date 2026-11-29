@@ -1,0 +1,313 @@
+"""Birds, what they're doing, and the calls they make.
+
+A bird's (x, y) is the cell it stands on, so a perched bird's (x, y) is its
+perch. Sprites are drawn centred on x, in the rows just above y.
+"""
+
+import math
+import random
+from dataclasses import dataclass, field
+
+from . import events
+from .canvas import Canvas
+from .palette import color
+from .scene import Perch, Scene
+from .species import CATALOGUE, Species
+from .sprites import Sprite, mirror, size
+
+ARRIVING, PERCHED, LEAVING = "arriving", "perched", "leaving"
+
+FLAPS_PER_SECOND = 6.0
+CALL_SECONDS = 2.5
+CALL_RISE = 0.8  # rows per second
+
+
+@dataclass(eq=False)
+class Call:
+    """Something a bird said, floating up from where it said it."""
+
+    x: int
+    y: float
+    text: str
+    color: int
+    age: float = 0.0
+
+
+@dataclass(eq=False)
+class Bird:
+    world: "World"
+    species: Species
+    x: float
+    y: float
+    flock_id: int
+    flock_size: int
+    state: str = ARRIVING
+    perch: Perch | None = None
+    target: tuple[float, float] = (0.0, 0.0)
+    facing: int = 1  # 1 = right, -1 = left
+    exit_side: int = 1
+    timer: float = 0.0  # time left on the perch
+    pose: int = 0  # which perched frame is showing
+    pose_timer: float = 0.0
+    flap: float = field(default_factory=random.random)
+
+    @property
+    def is_leaving(self) -> bool:
+        return self.state == LEAVING
+
+    def fly_to(self, perch: Perch) -> None:
+        if self.perch is not None:
+            self.perch.occupant = None
+        perch.occupant = self
+        self.perch = perch
+        self.state = ARRIVING
+        self.target = (perch.x, perch.y)
+
+    def leave(self, away_from: float | None = None, side: int | None = None) -> None:
+        """Fly off screen. Goes away from `away_from` (an x) if given, else to `side`, else anywhere."""
+        if self.is_leaving:
+            return
+        if self.perch is not None:
+            self.perch.occupant = None
+            self.perch = None
+        if side is None:
+            side = (
+                (1 if self.x >= away_from else -1) if away_from is not None else self.world.rng.choice((-1, 1))
+            )
+        self.exit_side = side
+        self.state = LEAVING
+        scene = self.world.scene
+        out_x = -12.0 if side < 0 else scene.width + 12.0
+        self.target = (out_x, self.world.rng.uniform(-6, scene.horizon_y * 0.5))
+
+    def update(self, dt: float) -> None:
+        if self.state == PERCHED:
+            self._sit(dt)
+        else:
+            self._fly(dt)
+
+    def _sit(self, dt: float) -> None:
+        rng = self.world.rng
+        self.timer -= dt
+        if self.timer <= 0:
+            spots = self.world.scene.free_perches(self.species.perches_on)
+            if spots and rng.random() < self.species.hop_chance:
+                self.fly_to(min(spots, key=lambda p: abs(p.x - self.x) + rng.uniform(0, 30)))
+            else:
+                self.leave()
+            return
+        self.pose_timer -= dt
+        if self.pose_timer <= 0:
+            if self.pose != 0:
+                self.pose, self.pose_timer = 0, rng.uniform(1.0, 4.0)
+            else:
+                self.pose = rng.randrange(len(self.species.perch))
+                self.pose_timer = rng.uniform(0.3, 1.0)
+                if rng.random() < 0.3:
+                    self.facing = -self.facing
+
+    def _fly(self, dt: float) -> None:
+        self.flap += dt * FLAPS_PER_SECOND
+        tx, ty = self.target
+        dx, dy = tx - self.x, ty - self.y
+        dist = math.hypot(dx, dy)
+        step = self.species.speed * dt
+        if abs(dx) > 0.5:
+            self.facing = 1 if dx > 0 else -1
+        if dist > step:
+            self.x += dx / dist * step
+            self.y += dy / dist * step
+        elif self.state == ARRIVING and self.perch is not None:
+            self.x, self.y = self.perch.x, self.perch.y
+            self.state = PERCHED
+            self.timer = self.world.rng.uniform(*self.species.stay)
+            self.world.landed(self)
+        else:
+            self.world.remove(self)
+
+    def sprite(self, utf8: bool) -> Sprite:
+        fly, perch = self.species.sprites(utf8)
+        frame = perch[self.pose % len(perch)] if self.state == PERCHED else fly[int(self.flap) % len(fly)]
+        return frame if self.facing > 0 else mirror(frame)
+
+    def bob(self) -> float:
+        """A gentle rise and fall in flight, fading out as it comes in to land."""
+        if self.state == PERCHED:
+            return 0.0
+        tx, ty = self.target
+        near = min(1.0, math.hypot(tx - self.x, ty - self.y) / 6)
+        return math.sin(self.flap * 0.9) * 0.6 * near
+
+
+class World:
+    def __init__(
+        self,
+        scene: Scene,
+        rng: random.Random,
+        autospawn: bool = True,
+        max_birds: int = 20,
+        utf8: bool = False,
+    ) -> None:
+        self.scene = scene
+        self.rng = rng
+        self.autospawn = autospawn
+        self.max_birds = max_birds
+        self.utf8 = utf8
+        self.birds: list[Bird] = []
+        self.calls: list[Call] = []
+        self.show_calls = True
+        self.t = 0.0
+        self._next_flock = 0
+        self._spawn_timer = 1.0
+
+    # ---- making birds ---------------------------------------------------
+
+    def spawn(self, species: Species, perch: Perch | None = None) -> list[Bird]:
+        """Bring in one bird, or a flock, from off one side of the screen.
+
+        Each bird is given a free perch to fly to; if there are none it just
+        flies across. `perch` picks the spot for the first bird.
+        """
+        rng = self.rng
+        free = self.scene.free_perches(species.perches_on)
+        wanted = rng.randint(*species.flock)
+        count = min(wanted, len(free)) if free else wanted
+        side = rng.choice((-1, 1))
+        start_y = rng.uniform(1, max(2, self.scene.horizon_y * 0.6))
+        self._next_flock += 1
+
+        first = perch or (rng.choice(free) if free else None)
+        # Flocks settle close together: nearest free perches to the first one.
+        spots: list[Perch | None] = [first]
+        if first is not None:
+            rest = sorted(
+                (p for p in free if p is not first), key=lambda p: abs(p.x - first.x) + abs(p.y - first.y)
+            )
+            spots += rest[: count - 1]
+        spots += [None] * (count - len(spots))
+
+        flock = []
+        for i, spot in enumerate(spots):
+            offset = i * rng.uniform(1.5, 3.5) + 4
+            bird = Bird(
+                world=self,
+                species=species,
+                x=-offset if side < 0 else self.scene.width + offset,
+                y=start_y + rng.uniform(-2, 2),
+                flock_id=self._next_flock,
+                flock_size=count,
+                facing=-side,
+            )
+            if spot is not None:
+                bird.fly_to(spot)
+            else:
+                bird.leave(side=-side)
+            flock.append(bird)
+        self.birds.extend(flock)
+        return flock
+
+    def spawn_random(self) -> None:
+        hawk_about = any(b.species.predator for b in self.birds)
+        choices = [s for s in CATALOGUE if not (hawk_about and s.predator)]
+        species = self.rng.choices(choices, weights=[s.weight for s in choices])[0]
+        self.spawn(species)
+
+    # ---- things that happen ---------------------------------------------
+
+    def startle(self) -> None:
+        """Something loud happened: everyone scatters."""
+        mid = self.scene.width / 2
+        self.calls.append(Call(int(mid) - 3, self.scene.horizon_y, "*CLAP*", color("white")))
+        for bird in self.birds:
+            bird.leave(away_from=mid)
+
+    def chorus(self) -> None:
+        """Every perched bird sings at once."""
+        for bird in self.perched():
+            self.say(bird, self.rng.choice(bird.species.calls))
+
+    def clear(self) -> None:
+        for bird in self.birds:
+            if bird.perch is not None:
+                bird.perch.occupant = None
+        self.birds.clear()
+        self.calls.clear()
+
+    def say(self, bird: Bird, text: str) -> None:
+        if self.utf8:
+            text = text.replace("~", "♪")
+        h = size(bird.sprite(self.utf8))[1]
+        x = round(bird.x) + 2 if bird.facing > 0 else round(bird.x) - 2 - len(text)
+        self.calls.append(Call(x, bird.y - h - 1, text, color(bird.species.color)))
+
+    def landed(self, bird: Bird) -> None:
+        for rule in events.LANDING_RULES:
+            rule(self, bird)
+
+    def remove(self, bird: Bird) -> None:
+        if bird in self.birds:
+            self.birds.remove(bird)
+
+    def set_scene(self, scene: Scene) -> None:
+        """Swap in a new backdrop (resize, or a charset change).
+
+        Birds whose perch is in the same spot in the new scene stay put; the
+        rest have nowhere to go, so they leave.
+        """
+        spots = {(p.x, p.y, p.kind): p for p in scene.perches}
+        for bird in self.birds:
+            old = bird.perch
+            new = spots.get((old.x, old.y, old.kind)) if old is not None else None
+            if old is not None and new is not None:
+                old.occupant = None
+                new.occupant = bird
+                bird.perch = new
+            else:
+                bird.leave()
+        self.scene = scene
+        for bird in self.birds:
+            if bird.is_leaving:
+                bird.target = (-12.0 if bird.exit_side < 0 else scene.width + 12.0, bird.target[1])
+
+    # ---- queries ----------------------------------------------------------
+
+    def perched(self) -> list[Bird]:
+        return [b for b in self.birds if b.state == PERCHED]
+
+    def on_screen(self, bird: Bird) -> bool:
+        return 0 <= bird.x < self.scene.width and bird.y >= 0
+
+    # ---- per frame --------------------------------------------------------
+
+    def update(self, dt: float) -> None:
+        dt = min(dt, 0.5)  # don't teleport birds after a stall
+        self.t += dt
+        for bird in list(self.birds):
+            bird.update(dt)
+            if bird in self.birds and self.rng.random() < bird.species.chattiness * dt:
+                self.say(bird, self.rng.choice(bird.species.calls))
+        for rule in events.TICK_RULES:
+            rule(self)
+        for call in self.calls:
+            call.age += dt
+            call.y -= CALL_RISE * dt
+        self.calls = [c for c in self.calls if c.age < CALL_SECONDS]
+
+        if self.autospawn:
+            self._spawn_timer -= dt
+            if self._spawn_timer <= 0:
+                self._spawn_timer = self.rng.uniform(1.5, 5.0)
+                if len(self.birds) < self.max_birds:
+                    self.spawn_random()
+
+    def draw(self, canvas: Canvas) -> None:
+        # Perched birds first, so anything flying passes in front of them.
+        for bird in sorted(self.birds, key=lambda b: b.state != PERCHED):
+            sprite = bird.sprite(self.utf8)
+            w, h = size(sprite)
+            left = round(bird.x) - w // 2
+            top = round(bird.y + bird.bob()) - h
+            canvas.sprite(left, top, sprite, color(bird.species.color))
+        if self.show_calls:
+            for call in self.calls:
+                canvas.text(call.x, round(call.y), call.text, call.color)
