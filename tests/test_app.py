@@ -268,3 +268,13 @@ def test_help_lists_the_bar_key() -> None:
     app = make()
     app.handle_key(ord("?"))
     assert "status bar" in screen_text(app)
+
+
+def test_the_bar_says_when_its_a_screensaver_and_whats_next() -> None:
+    names = [h.name for h in HABITATS]
+    app = make(screensaver=True, habitat="meadow")
+    following = names[(names.index("meadow") + 1) % len(names)]
+    assert f"screensaver -> {following}" in app.render()[1]
+    app.handle_key(ord("u"))
+    assert f"screensaver → {following}" in app.render()[1]
+    assert "screensaver" not in make().render()[1]

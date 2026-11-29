@@ -210,6 +210,9 @@ class Aviary:
             weather.label(),
             f"{n} bird{'' if n == 1 else 's'}",
         ]
+        if self.screensaver:
+            following = HABITATS[(HABITATS.index(self.habitat) + 1) % len(HABITATS)]
+            parts.append(f"screensaver {'→' if self.utf8 else '->'} {following.name}")
         if self.speed != 1.0:
             parts.append(f"speed x{self.speed:g}")
         if not self.world.show_calls:
