@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING
 from .canvas import Canvas
 from .habitats import HABITATS, Habitat
 from .habitats import by_name as habitat_by_name
-from .palette import PALETTE, color
+from .palette import NAMES, PALETTE, color
 from .scene import Scene
-from .sky import draw_glows, draw_sky, shade
+from .sky import draw_glows, draw_sky, paint_sky, shade
 from .species import DAWN, by_name
 from .world import World
 
@@ -198,6 +198,7 @@ class Aviary:
         shade(canvas, world.clock.phase)  # the light changes the land, not the sky
         draw_sky(canvas, scene, world.clock, world.weather, t)
         draw_glows(canvas, scene, world.clock.phase, t)
+        paint_sky(canvas, scene, world.clock, world.weather)
         world.weather.draw_front(canvas, t)  # fog, rain, snow, lightning
         world.draw(canvas)
         if self.show_help:
@@ -266,56 +267,69 @@ def draw_help(canvas: Canvas, habitat: Habitat, utf8: bool) -> None:
 # ---- curses ------------------------------------------------------------------
 
 
-def _init_colors() -> list[int]:
-    """Curses attributes for each palette entry, by colour id."""
-    attrs = [0] * len(PALETTE)
-    if not curses.has_colors():
-        return attrs
-    curses.start_color()
-    try:
-        curses.use_default_colors()
-        background = -1
-    except curses.error:
-        background = curses.COLOR_BLACK
-    rich = curses.COLORS >= 256
-    for i, (fg8, bold, fg256) in enumerate(PALETTE.values()):
-        if i == 0:
-            continue
-        if rich:
-            curses.init_pair(i, fg256, background)
-            attrs[i] = curses.color_pair(i)
-        else:
-            curses.init_pair(i, fg8 if fg8 >= 0 else curses.COLOR_WHITE, background)
-            attrs[i] = curses.color_pair(i) | (curses.A_BOLD if bold else 0)
-    return attrs
+class Painter:
+    """Curses attributes for (colour, background) pairs, set up as they're first needed."""
+
+    def __init__(self) -> None:
+        self.pairs: dict[tuple[int, int], int] = {}
+        self.colors = curses.has_colors()
+        if not self.colors:
+            return
+        curses.start_color()
+        try:
+            curses.use_default_colors()
+            self.default_bg = -1
+        except curses.error:
+            self.default_bg = curses.COLOR_BLACK
+        self.rich = curses.COLORS >= 256
+        self.limit = curses.COLOR_PAIRS - 1
+
+    def _number(self, palette_id: int, fallback: int) -> int:
+        if palette_id == 0:
+            return fallback
+        fg8, _, fg256 = PALETTE[NAMES[palette_id]]
+        return fg256 if self.rich else (fg8 if fg8 >= 0 else curses.COLOR_WHITE)
+
+    def attr(self, fg: int, bg: int) -> int:
+        if not self.colors:
+            return 0
+        key = (fg, bg)
+        if key not in self.pairs:
+            if len(self.pairs) >= self.limit:
+                return self.attr(fg, 0) if bg else 0  # out of pairs: drop the background
+            number = len(self.pairs) + 1
+            curses.init_pair(
+                number,
+                self._number(fg, -1 if self.default_bg == -1 else curses.COLOR_WHITE),
+                self._number(bg, self.default_bg),
+            )
+            self.pairs[key] = number
+        bold = not self.rich and PALETTE[NAMES[fg]][1]
+        return curses.color_pair(self.pairs[key]) | (curses.A_BOLD if bold else 0)
 
 
-def _paint(screen: "curses.window", canvas: Canvas, status: str, attrs: list[int]) -> None:
-    for y in range(canvas.height):
-        for x, text, c in canvas.runs(y):
+def _paint(screen: "curses.window", canvas: Canvas, status: str, painter: Painter) -> None:
+    rows = [(y, y) for y in range(canvas.height)]
+    if not status:
+        rows.append((canvas.height, canvas.height - 1))  # no bar: the ground carries on into its row
+    for screen_y, y in rows:
+        for x, text, c, bg in canvas.runs(y):
             try:
-                screen.addstr(y, x, text, attrs[c])
+                screen.addstr(screen_y, x, text, painter.attr(c, bg))
             except curses.error:
                 pass  # writing the bottom-right cell always "fails"; the text is drawn anyway
-    if not status:
-        # No bar: the ground carries on into its row.
-        for x, text, c in canvas.runs(canvas.height - 1):
-            try:
-                screen.addstr(canvas.height, x, text, attrs[c])
-            except curses.error:
-                pass
-        return
-    try:
-        screen.addstr(canvas.height, 0, status.ljust(canvas.width - 1), curses.A_REVERSE)
-    except curses.error:
-        pass
+    if status:
+        try:
+            screen.addstr(canvas.height, 0, status.ljust(canvas.width - 1), curses.A_REVERSE)
+        except curses.error:
+            pass
 
 
 def run(screen: "curses.window", /, fps: float, **options: object) -> None:
     curses.curs_set(0)
     screen.keypad(True)
     screen.timeout(int(1000 / fps))
-    attrs = _init_colors()
+    painter = Painter()
     height, width = screen.getmaxyx()
     app = Aviary(width, height, **options)  # type: ignore[arg-type]
     last = time.monotonic()
@@ -330,5 +344,5 @@ def run(screen: "curses.window", /, fps: float, **options: object) -> None:
         now = time.monotonic()
         app.tick(now - last)
         last = now
-        _paint(screen, *app.render(), attrs)
+        _paint(screen, *app.render(), painter)
         screen.refresh()

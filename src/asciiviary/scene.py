@@ -154,6 +154,7 @@ class Scene:
         self.solid: set[tuple[int, int]] = set()  # cells covered by trees, ferns and rocks
         self.glows: list[tuple[int, int]] = []  # glow-worms on the banks, lit at night (see sky.py)
         self.ground_y = height - 1
+        self.skyline = [self.ground_y] * width  # for each column, the first row that's land, not sky
         self.horizon_y = max(1, int(height * 0.6))
         # Small terminals get a cut-down version of each scene.
         self.compact = width < 60 or height < 18
@@ -227,6 +228,7 @@ class Scene:
             # On steep bits, fill down to the lower neighbour so the ridge has no gaps.
             lowest = min(self.ground_y - 1, math.floor(max(left, right)))
             ridge_c = color("white") if row <= snowline else c
+            self.skyline[x] = min(self.skyline[x], row)
             if self.utf8:
                 # A fractional block on top makes a smooth ridge line.
                 frac = 1 - (y - math.floor(y))

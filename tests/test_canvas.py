@@ -40,7 +40,7 @@ def test_runs_group_by_color() -> None:
     c = Canvas(5, 1)
     c.text(0, 0, "aa", color=1)
     c.text(2, 0, "bbb", color=2)
-    assert c.runs(0) == [(0, "aa", 1), (2, "bbb", 2)]
+    assert c.runs(0) == [(0, "aa", 1, 0), (2, "bbb", 2, 0)]
 
 
 def test_blit_copies_another_canvas() -> None:
@@ -59,3 +59,17 @@ def test_sprite_can_colour_each_cell() -> None:
     c.sprite(0, 0, ["a b"], colors=[[1, 2, 3]])
     assert c.row(0) == "a b"
     assert [c.color_at(x, 0) for x in range(3)] == [1, 0, 3]
+
+
+def test_cells_have_a_background_colour_too() -> None:
+    c = Canvas(3, 1)
+    assert c.bg_at(0, 0) == 0
+    c.put_bg(1, 0, 7)
+    c.put_bg(5, 5, 7)  # off the edge: ignored
+    assert [c.bg_at(x, 0) for x in range(3)] == [0, 7, 0]
+    c.text(0, 0, "abc", color=2)
+    assert c.bg_at(1, 0) == 7  # drawing text keeps the background
+    assert c.runs(0) == [(0, "a", 2, 0), (1, "b", 2, 7), (2, "c", 2, 0)]
+    copy = Canvas(3, 1)
+    copy.blit(c)
+    assert copy.bg_at(1, 0) == 7

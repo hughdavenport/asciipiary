@@ -1,4 +1,4 @@
-"""A grid of characters and colour ids that everything draws into.
+"""A grid of characters, colour ids and background colour ids that everything draws into.
 
 Nothing in here knows about curses: the app copies a finished Canvas to the
 screen once per frame. That keeps drawing testable without a terminal.
@@ -13,12 +13,21 @@ class Canvas:
         self.height = height
         self.chars = [[" "] * width for _ in range(height)]
         self.colors = [[0] * width for _ in range(height)]
+        self.bgs = [[0] * width for _ in range(height)]  # 0 is the terminal's own background
 
     def put(self, x: int, y: int, ch: str, color: int = 0) -> None:
         """Set one cell. Anything off the edge is silently dropped."""
         if 0 <= x < self.width and 0 <= y < self.height:
             self.chars[y][x] = ch
             self.colors[y][x] = color
+
+    def put_bg(self, x: int, y: int, bg: int) -> None:
+        """Set one cell's background colour, leaving what's drawn there alone."""
+        if 0 <= x < self.width and 0 <= y < self.height:
+            self.bgs[y][x] = bg
+
+    def bg_at(self, x: int, y: int) -> int:
+        return self.bgs[y][x]
 
     def text(self, x: int, y: int, s: str, color: int = 0) -> None:
         """Write a string, spaces included."""
@@ -47,6 +56,7 @@ class Canvas:
         """Copy another canvas of the same size over this one."""
         self.chars = [row[:] for row in other.chars]
         self.colors = [row[:] for row in other.colors]
+        self.bgs = [row[:] for row in other.bgs]
 
     def row(self, y: int) -> str:
         return "".join(self.chars[y])
@@ -54,13 +64,13 @@ class Canvas:
     def color_at(self, x: int, y: int) -> int:
         return self.colors[y][x]
 
-    def runs(self, y: int) -> list[tuple[int, str, int]]:
-        """Split a row into (x, text, color) runs, so the screen can be painted in few calls."""
-        out: list[tuple[int, str, int]] = []
-        chars, colors = self.chars[y], self.colors[y]
+    def runs(self, y: int) -> list[tuple[int, str, int, int]]:
+        """Split a row into (x, text, color, bg) runs, so the screen can be painted in few calls."""
+        out: list[tuple[int, str, int, int]] = []
+        chars, colors, bgs = self.chars[y], self.colors[y], self.bgs[y]
         start = 0
         for x in range(1, self.width + 1):
-            if x == self.width or colors[x] != colors[start]:
-                out.append((start, "".join(chars[start:x]), colors[start]))
+            if x == self.width or colors[x] != colors[start] or bgs[x] != bgs[start]:
+                out.append((start, "".join(chars[start:x]), colors[start], bgs[start]))
                 start = x
         return out

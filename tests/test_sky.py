@@ -98,3 +98,53 @@ def test_the_suns_arc_follows_real_sunrise_and_sunset() -> None:
     # A London midwinter afternoon: the sun is about to set, so it's low in the sky.
     row = next(y for y in range(c.height) if "-- O --" in c.row(y))
     assert row > scene.horizon_y // 2
+
+
+def sky_colours(hour: float, weather: str = "clear", habitat: str = "meadow") -> tuple[Canvas, Scene]:
+    from asciiviary.habitats import by_name
+    from asciiviary.sky import paint_sky
+
+    scene = Scene(100, 30, utf8=False, rng=random.Random(3), habitat=by_name(habitat))
+    ws = WeatherSystem(scene, random.Random(1), fixed=weather)
+    c = Canvas(100, 30)
+    c.blit(scene.background)
+    paint_sky(c, scene, Clock(mode="fixed", hour=hour), ws)
+    return c, scene
+
+
+def test_the_skyline_marks_where_land_begins() -> None:
+    scene = Scene(100, 30, utf8=False, rng=random.Random(3))
+    assert len(scene.skyline) == 100
+    for x, top in enumerate(scene.skyline):
+        assert 0 < top <= scene.ground_y
+        assert scene.background.chars[top][x] != " ", x  # the ridge (or something on it) is there
+
+
+def test_the_sky_is_blue_by_day_and_dark_at_night() -> None:
+    day, scene = sky_colours(12.0)
+    night, _ = sky_colours(23.0)
+    assert day.bg_at(50, 0) in (color("sky high"), color("sky day"))
+    assert night.bg_at(50, 0) == color("sky night")
+    # The land keeps the terminal's own background.
+    assert day.bg_at(50, scene.ground_y) == 0 and night.bg_at(50, scene.ground_y) == 0
+
+
+def test_dusk_glows_near_the_horizon() -> None:
+    dusk, scene = sky_colours(19.0)
+    low = scene.skyline[50] - 1
+    assert dusk.bg_at(50, low) == color("sky glow")
+    assert dusk.bg_at(50, 0) == color("sky dusk")
+
+
+def test_overcast_skies_are_grey_and_lightning_lights_them_up() -> None:
+    rain, _ = sky_colours(12.0, "rain")
+    assert rain.bg_at(50, 0) == color("sky grey")
+    from asciiviary.habitats import by_name
+    from asciiviary.sky import paint_sky
+
+    scene = Scene(100, 30, utf8=False, rng=random.Random(3), habitat=by_name("meadow"))
+    ws = WeatherSystem(scene, random.Random(1), fixed="storm")
+    ws.strike()
+    c = Canvas(100, 30)
+    paint_sky(c, scene, Clock(mode="fixed", hour=23.0), ws)
+    assert c.bg_at(50, 0) == color("sky flash")

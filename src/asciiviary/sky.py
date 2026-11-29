@@ -59,6 +59,31 @@ def shade(canvas: Canvas, phase: str) -> None:
             row[x] = lookup.get(c, c)
 
 
+def sky_colour(phase: str, weather: WeatherSystem, height: float) -> str:
+    """The sky's background at a height (0 at the top, 1 at the horizon)."""
+    w = weather.current
+    if weather.flashing:
+        return "sky flash"
+    if phase == NIGHT:
+        return "sky night"
+    if w.dark:
+        return "sky storm"
+    if not w.sun:
+        return "sky grey"
+    if phase in (DAWN, DUSK):
+        return "sky dusk" if height < 0.4 else "sky pink" if height < 0.75 else "sky glow"
+    return "sky high" if height < 0.45 else "sky day"
+
+
+def paint_sky(canvas: Canvas, scene: Scene, clock: Clock, weather: WeatherSystem) -> None:
+    """Colour the sky's background, down to the skyline; the land keeps the terminal's own."""
+    phase = clock.phase
+    for x in range(min(canvas.width, len(scene.skyline))):
+        top = scene.skyline[x]
+        for y in range(min(top, canvas.height)):
+            canvas.put_bg(x, y, color(sky_colour(phase, weather, y / max(1, top))))
+
+
 def draw_glows(canvas: Canvas, scene: Scene, phase: str, t: float) -> None:
     """Glow-worms, lit after dark. Most are on at any moment; a few fade in and out."""
     if phase != NIGHT:
