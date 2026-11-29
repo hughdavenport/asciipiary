@@ -261,3 +261,20 @@ def test_the_dawn_chorus_is_louder_than_the_day() -> None:
             said += max(0, len(world.calls) - before)
         counts[phase] = said
     assert counts["dawn"] > counts["day"] * 2
+
+
+def test_walkers_stay_on_the_ground_when_the_terminal_grows(world: World) -> None:
+    import random
+
+    walk = dict(flightless=True, perches_on=frozenset({"ground"}), speed=2.0)
+    arriving = world.spawn(make_species(**walk))[0]
+    leaving = world.spawn(make_species(**walk))[0]
+    leaving.leave()
+    world.update(0.1)
+    bigger = Scene(world.scene.width + 40, world.scene.height + 20, utf8=False, rng=random.Random(5))
+    world.set_scene(bigger)
+    for bird in (arriving, leaving):
+        assert bird.y == bigger.ground_y
+        assert bird.target[1] == bigger.ground_y
+    run(world, 2)
+    assert all(b.y == bigger.ground_y for b in (arriving, leaving) if b in world.birds)

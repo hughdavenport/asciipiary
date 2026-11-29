@@ -320,6 +320,11 @@ class World:
         for bird in self.birds:
             if bird.is_leaving:
                 bird.target = (-12.0 if bird.exit_side < 0 else scene.width + 12.0, bird.target[1])
+            if bird.species.flightless and bird.state != PERCHED:
+                # The ground has moved: put walkers back on it, rather than strolling through the air.
+                bird.y = float(scene.ground_y)
+                if bird.perch is None:
+                    bird.target = (bird.target[0], float(scene.ground_y))
 
     # ---- queries ----------------------------------------------------------
 
