@@ -211,3 +211,42 @@ def test_help_lists_the_weather_and_time_keys() -> None:
     text = screen_text(app)
     for words in ("next weather", "random weather", "time of day"):
         assert words in text
+
+
+def test_screensaver_moves_to_the_next_scene_each_new_day() -> None:
+    app = make(screensaver=True, time="cycle", day_length=24.0)  # an hour a second
+    names = [h.name for h in HABITATS]
+    first = names.index(app.habitat.name)
+    seen = []
+    for _ in range(int(24 * 2.5 / 0.25)):  # two and a half days
+        before = app.habitat.name
+        app.tick(0.25)
+        if app.habitat.name != before:
+            seen.append(app.habitat.name)
+            assert app.world.clock.phase == "dawn"  # a new scene starts with a new day
+    assert seen == [names[(first + 1) % len(names)], names[(first + 2) % len(names)]]
+
+
+def test_screensaver_with_a_fixed_time_changes_scene_every_day_length() -> None:
+    app = make(screensaver=True, time="night", day_length=30.0)
+    start = app.habitat.name
+    app.tick(25.0)
+    assert app.habitat.name == start
+    app.tick(10.0)
+    assert app.habitat.name != start
+    assert app.world.clock.phase == "night"
+
+
+def test_without_screensaver_the_scene_stays_put() -> None:
+    app = make(time="cycle", day_length=24.0)
+    start = app.habitat.name
+    for _ in range(300):
+        app.tick(0.25)
+    assert app.habitat.name == start
+
+
+def test_screensaver_uses_the_whole_screen() -> None:
+    app = make(screensaver=True)
+    canvas, status = app.render()
+    assert status == ""
+    assert canvas.height == 31

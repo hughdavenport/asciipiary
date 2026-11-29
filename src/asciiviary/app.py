@@ -14,7 +14,7 @@ from .habitats import by_name as habitat_by_name
 from .palette import PALETTE, color
 from .scene import Scene
 from .sky import draw_sky, shade
-from .species import by_name
+from .species import DAWN, by_name
 from .world import World
 
 ESC = 27
@@ -54,7 +54,9 @@ class Aviary:
         weather: str = "random",
         time: str = "cycle",
         day_length: float = 600.0,
+        screensaver: bool = False,
     ) -> None:
+        """`screensaver` moves to the next scene with each new day, and hides the status bar."""
         self.seed = seed if seed is not None else random.randrange(1 << 30)
         self.rng = random.Random(self.seed)
         self.utf8 = utf8
@@ -62,6 +64,9 @@ class Aviary:
         self.paused = False
         self.show_help = False
         self.speed_index = SPEEDS.index(1.0)
+        self.screensaver = screensaver
+        self.day_length = day_length
+        self.days_left = day_length  # screensaver with a fixed time: seconds until the next scene
         self.habitat = habitat_by_name(habitat) or HABITATS[0]
         self.world = World(
             self._make_scene(),
@@ -82,7 +87,7 @@ class Aviary:
     def _make_scene(self) -> Scene:
         # The same seed always lays out the same scene for a given size, so
         # switching charsets keeps every perch where it was.
-        rows = max(1, self.height - 1)  # bottom row is the status line
+        rows = max(1, self.height - (0 if self.screensaver else 1))  # bottom row is the status line
         rng = random.Random(f"{self.seed}-{self.habitat.name}")
         return Scene(self.width, rows, utf8=self.utf8, rng=rng, habitat=self.habitat)
 
@@ -148,8 +153,20 @@ class Aviary:
         return True
 
     def tick(self, dt: float) -> None:
-        if not self.paused:
-            self.world.update(dt * self.speed)
+        if self.paused:
+            return
+        clock = self.world.clock
+        was = clock.phase
+        self.world.update(dt * self.speed)
+        if self.screensaver:
+            if clock.mode == "fixed":
+                # No dawn ever comes, so count the days out instead.
+                self.days_left -= dt * self.speed
+                if self.days_left <= 0:
+                    self.days_left = self.day_length
+                    self.next_scene()
+            elif was != DAWN and clock.phase == DAWN:
+                self.next_scene()
 
     def render(self) -> tuple[Canvas, str]:
         """The picture, and the status line to go under it."""
@@ -168,6 +185,8 @@ class Aviary:
         return canvas, self.status()
 
     def status(self) -> str:
+        if self.screensaver:
+            return ""
         n = len(self.world.birds)
         sep = " · " if self.utf8 else " | "
         weather = self.world.weather
@@ -255,6 +274,8 @@ def _paint(screen: "curses.window", canvas: Canvas, status: str, attrs: list[int
                 screen.addstr(y, x, text, attrs[c])
             except curses.error:
                 pass  # writing the bottom-right cell always "fails"; the text is drawn anyway
+    if not status:
+        return
     try:
         screen.addstr(canvas.height, 0, status.ljust(canvas.width - 1), curses.A_REVERSE)
     except curses.error:
