@@ -209,3 +209,15 @@ def test_a_crescent_has_a_curve_to_it() -> None:
     crescent = moon_cells(night_sky(Moon.showing("waxing crescent")))
     assert len(crescent) >= 3
     assert len({y for _, y in crescent}) >= 3  # spans the moon's height, like a sliver
+
+
+def test_the_midnight_sun_is_up_at_midnight() -> None:
+    from datetime import UTC, datetime
+
+    scene = Scene(100, 30, utf8=False, rng=random.Random(3))
+    clock = Clock(mode="clock", location=(78.2, 15.6), now=lambda: datetime(2026, 6, 21, 23, 30, tzinfo=UTC))
+    clock.update(0.0)
+    c = Canvas(100, 30)
+    c.blit(scene.background)
+    draw_sky(c, scene, clock, WeatherSystem(scene, random.Random(1), fixed="clear"), t=0.0)
+    assert find(c, "O") is not None

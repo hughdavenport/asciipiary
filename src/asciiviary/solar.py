@@ -9,7 +9,11 @@ from datetime import date
 
 
 def sun_times(day: date, lat: float, lon: float, utc_offset: float) -> tuple[float, float]:
-    """(sunrise, sunset) as local hours. Polar night gives (12, 12); midnight sun gives (0, 24)."""
+    """(sunrise, sunset) as local hours. Polar night gives (12, 12); midnight sun gives (0, 24).
+
+    Sunrise is within 0-24; sunset is sunrise plus the length of the day, so it can be
+    past 24 (a sunset after midnight), but it's always later than sunrise.
+    """
     g = 2 * math.pi / 365 * (day.timetuple().tm_yday - 1)
     eqtime = 229.18 * (
         0.000075
@@ -34,9 +38,8 @@ def sun_times(day: date, lat: float, lon: float, utc_offset: float) -> tuple[flo
     if cos_ha < -1:
         return (0.0, 24.0)  # the sun never sets
     ha = math.degrees(math.acos(cos_ha))
-    rise = (720 - 4 * (lon + ha) - eqtime) / 60 + utc_offset
-    set_ = (720 - 4 * (lon - ha) - eqtime) / 60 + utc_offset
-    return (rise % 24, set_ % 24)
+    rise = ((720 - 4 * (lon + ha) - eqtime) / 60 + utc_offset) % 24
+    return (rise, rise + 8 * ha / 60)  # the sun is up for 8 * ha minutes
 
 
 def parse_location(text: str) -> tuple[float, float]:

@@ -157,3 +157,57 @@ def test_real_time_shows_tonights_moon() -> None:
     clock = Clock(mode="clock", now=lambda: datetime(2026, 5, 31, 9, 0, tzinfo=UTC))
     clock.update(0.0)
     assert clock.moon().blue
+
+
+def test_iceland_at_midsummer_has_a_day() -> None:
+    from datetime import UTC
+
+    def phase(hour: int, minute: int = 0) -> str:
+        clock = Clock(
+            mode="clock", location=(64.15, -21.94), now=lambda: datetime(2026, 6, 21, hour, minute, tzinfo=UTC)
+        )
+        clock.update(0.0)
+        return clock.phase
+
+    assert phase(12) == "day"
+    assert phase(23, 45) == "dusk"
+    assert phase(1, 30) == "night"
+
+
+def test_a_location_far_from_your_own_timezone_still_has_days_and_nights() -> None:
+    from datetime import timedelta, timezone
+
+    nz = timezone(timedelta(hours=12))
+    london = (51.48, 0.0)
+    # Midnight in NZ is midday in London.
+    midday = Clock(mode="clock", location=london, now=lambda: datetime(2026, 6, 21, 0, 0, tzinfo=nz))
+    midday.update(0.0)
+    assert midday.phase == "day"
+    midnight = Clock(mode="clock", location=london, now=lambda: datetime(2026, 6, 21, 12, 0, tzinfo=nz))
+    midnight.update(0.0)
+    assert midnight.phase == "night"
+
+
+def test_t_reaches_dawn_even_when_dawn_starts_before_midnight() -> None:
+    from asciiviary.daylight import starts_for
+
+    clock = Clock(mode="cycle", hour=22.5)
+    clock.sun = (0.5, 21.5)
+    clock.starts = starts_for(0.5, 21.5)
+    seen = []
+    for _ in range(4):
+        clock.skip()
+        seen.append(clock.phase)
+    assert seen == ["dawn", "day", "dusk", "night"]
+
+
+def test_midnight_sun_and_polar_night() -> None:
+    from datetime import UTC
+
+    svalbard = (78.2, 15.6)
+    summer = Clock(mode="clock", location=svalbard, now=lambda: datetime(2026, 6, 21, 23, 0, tzinfo=UTC))
+    summer.update(0.0)
+    assert summer.phase == "day"
+    winter = Clock(mode="clock", location=svalbard, now=lambda: datetime(2026, 12, 21, 12, 0, tzinfo=UTC))
+    winter.update(0.0)
+    assert winter.phase == "night"

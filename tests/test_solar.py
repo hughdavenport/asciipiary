@@ -37,3 +37,11 @@ def test_parse_location(text: str, expected: tuple[float, float]) -> None:
 def test_parse_location_rejects_nonsense(text: str) -> None:
     with pytest.raises(ValueError):
         parse_location(text)
+
+
+def test_a_sunset_after_midnight_stays_after_sunrise() -> None:
+    # Reykjavik at midsummer: the sun sets just after midnight.
+    rise, set_ = sun_times(date(2026, 6, 21), 64.15, -21.94, utc_offset=0.0)
+    assert 2.5 < rise < 3.5
+    assert set_ > 24  # unwrapped, so it's still later than sunrise
+    assert set_ - rise == pytest.approx(21.2, abs=0.3)

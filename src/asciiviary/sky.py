@@ -152,17 +152,22 @@ def draw_sky(
 
     # The sun is up from sunrise to sunset, the moon from sunset to sunrise. Each climbs
     # out from below the horizon (behind the hills), arcs over, and sinks again.
+    daylight = clock.sunset - clock.sunrise  # hours the sun is up: 0 in polar night, 24 in midnight sun
     if phase == NIGHT:
-        frac = ((clock.hour - clock.sunset) % 24) / max(1.0, (clock.sunrise - clock.sunset) % 24)
+        elapsed, span = (clock.hour - clock.sunset) % 24, 24 - daylight
         sprite, moon_colour = moon_sprite(moon or clock.moon(), south, scene.utf8)
         c = color(moon_colour)
     else:
-        frac = (clock.hour - clock.sunrise) / max(1e-6, clock.sunset - clock.sunrise)
+        elapsed, span = (clock.hour - clock.sunrise) % 24, daylight
         sprite, c = scene.glyphs.sun, color("orange" if phase in (DAWN, DUSK) else "gold")
-    up = 0 <= frac <= 1
+    up = span > 0 and elapsed <= span
+    frac = elapsed / span if span > 0 else 0.0
     frac = min(1.0, max(0.0, frac))
     sx = 1 + round(frac * max(0, w - len(sprite[0]) - 2))
-    sy = round(scene.horizon_y - math.sin(math.pi * frac) * (scene.horizon_y - 1))
+    height = math.sin(math.pi * frac)
+    if span >= 24:  # it never sets: a low circle round the sky, never down to the hills
+        height = 0.35 + 0.3 * height
+    sy = round(scene.horizon_y - height * (scene.horizon_y - 1))
     if not up:
         sy = h  # below the horizon: nowhere to be seen
 

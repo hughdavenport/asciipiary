@@ -22,7 +22,11 @@ Starts = list[tuple[str, float]]
 
 
 def starts_for(sunrise: float, sunset: float) -> Starts:
-    """When each part of the day starts, given sunrise and sunset."""
+    """When each part of the day starts, given sunrise and sunset.
+
+    The hours may fall outside 0-24 (dawn before midnight, night after it): phase_of
+    reads them round the clock.
+    """
     if sunset - sunrise >= 24:
         return [(DAY, 0.0)]  # midnight sun
     if sunset <= sunrise:
@@ -36,8 +40,10 @@ def starts_for(sunrise: float, sunset: float) -> Starts:
 
 
 def phase_of(hour: float, starts: Starts = STARTS) -> str:
-    phase = starts[-1][0]  # before the first start, it's still last night
-    for name, start in starts:
+    """Which part of the day an hour falls in, reading the starts round the clock."""
+    around = sorted((start % 24, name) for name, start in starts)
+    phase = around[-1][1]  # before the first start of the day, it's whatever began last night
+    for start, name in around:
         if hour >= start:
             phase = name
     return phase
@@ -56,6 +62,7 @@ class Clock:
     now: Callable[[], datetime] = field(default=datetime.now)
     location: tuple[float, float] | None = None  # (lat, lon): follow real sunrise and sunset there
     starts: Starts = field(default_factory=lambda: list(STARTS))
+    sun: tuple[float, float] = (6.0, 19.0)  # today's sunrise and sunset (sunset may be past 24)
     _sun_day: date | None = field(default=None, repr=False)
     days_on: int = 0  # whole days the cycle has run past today (so the moon moves on)
 
@@ -81,15 +88,12 @@ class Clock:
 
     @property
     def sunrise(self) -> float:
-        """The middle of dawn."""
-        hours = dict(self.starts)
-        return (hours.get(DAWN, 5.0) + hours.get(DAY, 7.0)) / 2
+        return self.sun[0]
 
     @property
     def sunset(self) -> float:
-        """The middle of dusk."""
-        hours = dict(self.starts)
-        return (hours.get(DUSK, 18.0) + hours.get(NIGHT, 20.0)) / 2
+        """Always later than sunrise, so it may be past 24."""
+        return self.sun[1]
 
     @property
     def rate(self) -> float:
@@ -130,8 +134,8 @@ class Clock:
         now = self.now()
         if now.date() != self._sun_day:
             self._sun_day = now.date()
-            rise, set_ = sun_times(now.date(), *self.location, utc_offset=_utc_offset(now))
-            self.starts = starts_for(rise, set_)
+            self.sun = sun_times(now.date(), *self.location, utc_offset=_utc_offset(now))
+            self.starts = starts_for(*self.sun)
 
     def moon(self) -> Moon:
         """The moon now: tonight's real one, or, in the cycle, today's moved on a day a day."""
