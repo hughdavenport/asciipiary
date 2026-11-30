@@ -123,7 +123,6 @@ UTF8 = Glyphs(
     sun=[" ╲ │ ╱ ", "─  ☼  ─", " ╱ │ ╲ "],
 )
 HILL_BLOCKS = "▁▂▃▄▅▆▇█"
-RIDGE_GLYPHS = HILL_BLOCKS + "_/\\^"  # what a hill draws on its top row, in either charset
 
 # Minimum gap between perches so two perched birds never overlap.
 PERCH_GAP_X, PERCH_GAP_Y = 6, 3
