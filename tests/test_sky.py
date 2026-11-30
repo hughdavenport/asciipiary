@@ -263,3 +263,16 @@ def test_no_star_in_a_full_moon_even_so() -> None:
     full = Moon.showing("full")
     draw_sky(c, scene, Clock(mode="fixed", hour=23.0), ws, t=0.0, moon=full, star_in_moon=True)
     assert all(c.chars[y][x] != "*" for x, y in moon_box(c, full, True))
+
+
+@pytest.mark.parametrize("phase", ["waxing crescent", "first quarter", "waning gibbous"])
+def test_the_dark_part_of_the_moon_is_a_black_disc(phase: str) -> None:
+    moon = Moon.showing(phase)
+    c = night_sky(moon)
+    lit = set(moon_cells(c))
+    dark = [
+        (x, y) for x, y in moon_box(c, moon, True) if (x, y) not in lit and c.bg_at(x, y) == color("moon dark")
+    ]
+    full = moon_cells(night_sky(Moon.showing("full")))
+    assert len(dark) + len(lit) == len(full)  # lit and dark together make the whole disc
+    assert all(c.chars[y][x] == " " for x, y in dark)

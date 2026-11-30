@@ -170,8 +170,15 @@ def draw_sky(
         elapsed, span = (clock.hour - clock.sunset) % 24, 24 - daylight
         moon = moon or clock.moon()
         sprite, moon_colour = moon_sprite(moon, south, scene.utf8)
+        disc = SUPERMOON_DISC if moon.super else MOON_DISC
         if star_in_moon and moon.phase.endswith("crescent"):
-            sprite = star_in_the_hollow(sprite, SUPERMOON_DISC if moon.super else MOON_DISC)
+            sprite = star_in_the_hollow(sprite, disc)
+        if moon.lit > 0.03:  # the unlit side is a black disc over the sky (a new moon isn't seen at all)
+            dark = [d.replace("#", "D") for d in disc]
+            for dy, (line, shape) in enumerate(zip(sprite, dark, strict=True)):
+                sprite[dy] = "".join(
+                    ch if ch != " " or cell != "D" else "D" for ch, cell in zip(line, shape, strict=True)
+                )
         c = color(moon_colour)
     else:
         elapsed, span = (clock.hour - clock.sunrise) % 24, daylight
@@ -203,4 +210,10 @@ def draw_sky(
     for dy, line in enumerate(sprite):
         for dx, ch in enumerate(line):
             if ch != " " and free(sx + dx, sy + dy):
-                canvas.put(sx + dx, sy + dy, ch, c)
+                if ch == "D":  # dark side: blank, on black, hiding the sky (and any star) behind it
+                    canvas.put(sx + dx, sy + dy, " ")
+                    canvas.put_bg(sx + dx, sy + dy, color("moon dark"))
+                else:
+                    canvas.put(sx + dx, sy + dy, ch, c)
+                    if ch == "*":  # the joke star sits on the black too
+                        canvas.put_bg(sx + dx, sy + dy, color("moon dark"))

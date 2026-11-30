@@ -563,3 +563,20 @@ def test_time_speed_with_a_fixed_time_starts_then_and_runs() -> None:
     app = make(time="night", time_speed=3.0)
     clock = app.world.clock
     assert clock.mode == "cycle" and clock.phase == "night" and clock.rate == pytest.approx(3.0)
+
+
+def test_the_sky_doesnt_paint_over_the_moons_dark_side() -> None:
+    from asciiviary.palette import color
+
+    app = make(time="night")
+    app.handle_key(ord("o"))
+    app.handle_key(ord("o"))  # a waxing crescent
+    canvas, _ = app.render()
+    assert any(
+        canvas.bg_at(x, y) == color("moon dark") for y in range(canvas.height) for x in range(canvas.width)
+    )
+    app.handle_key(ord("k"))  # sky colours off: the moon is still a disc
+    canvas, _ = app.render()
+    assert any(
+        canvas.bg_at(x, y) == color("moon dark") for y in range(canvas.height) for x in range(canvas.width)
+    )
