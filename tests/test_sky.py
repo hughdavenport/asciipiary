@@ -4,7 +4,7 @@ import pytest
 
 from asciiviary.canvas import Canvas
 from asciiviary.daylight import Clock
-from asciiviary.moon import Moon
+from asciiviary.moon import PHASES, Moon
 from asciiviary.palette import color
 from asciiviary.scene import Scene
 from asciiviary.sky import draw_sky, shade
@@ -276,3 +276,32 @@ def test_the_dark_part_of_the_moon_is_a_black_disc(phase: str) -> None:
     full = moon_cells(night_sky(Moon.showing("full")))
     assert len(dark) + len(lit) == len(full)  # lit and dark together make the whole disc
     assert all(c.chars[y][x] == " " for x, y in dark)
+
+
+def joke_sky(moon: Moon, south: bool = True) -> Canvas:
+    scene = Scene(100, 30, utf8=False, rng=random.Random(3))
+    c = Canvas(100, 30)
+    c.blit(scene.background)
+    ws = WeatherSystem(scene, random.Random(1), fixed="clear")
+    draw_sky(c, scene, Clock(mode="fixed", hour=23.0), ws, t=0.0, moon=moon, south=south, star_in_moon=True)
+    return c
+
+
+@pytest.mark.parametrize("phase", [p for p in PHASES if p != "full"])
+@pytest.mark.parametrize("south", [True, False])
+def test_the_joke_star_shows_in_every_phase_but_full(phase: str, south: bool) -> None:
+    moon = Moon.showing(phase)
+    c = joke_sky(moon, south)
+    box = moon_box(c, moon, south)
+    stars = [(x, y) for x, y in box if c.chars[y][x] == "*"]
+    assert len(stars) == 1, phase
+    sx, sy = stars[0]
+    assert c.bg_at(sx, sy) == color("moon dark")  # on the dark side
+
+
+def test_a_new_moon_in_the_joke_is_a_black_disc_with_a_star() -> None:
+    new = Moon.showing("new")
+    c = joke_sky(new)
+    box = moon_box(c, new, True)
+    dark = [(x, y) for x, y in box if c.bg_at(x, y) == color("moon dark")]
+    assert len(dark) == 17  # the whole disc

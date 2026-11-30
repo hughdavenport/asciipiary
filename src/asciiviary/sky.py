@@ -98,15 +98,20 @@ def draw_glows(canvas: Canvas, scene: Scene, phase: str, t: float) -> None:
 
 
 def star_in_the_hollow(rows: list[str], disc: list[str]) -> list[str]:
-    """Put a star in a crescent's dark hollow, just in from the lit edge."""
+    """Put a star on the moon's dark side: just in from the lit edge, or mid-disc if nothing's lit."""
     middle = len(rows) // 2
-    lit = [x for x, ch in enumerate(rows[middle]) if ch != " "]
-    dark = [x for x, ch in enumerate(rows[middle]) if ch == " " and disc[middle][x] == "#"]
-    if not lit or not dark:
-        return rows
-    x = min(dark, key=lambda d: abs(min(abs(d - edge) for edge in lit) - 2))  # two cells in, if it can
-    row = rows[middle]
-    return [*rows[:middle], row[:x] + "*" + row[x + 1 :], *rows[middle + 1 :]]
+    lit_anywhere = any(ch != " " for row in rows for ch in row)
+    for y in sorted(range(len(rows)), key=lambda r: abs(r - middle)):  # the widest rows first
+        lit = [x for x, ch in enumerate(rows[y]) if ch != " "]
+        dark = [x for x, ch in enumerate(rows[y]) if ch == " " and disc[y][x] == "#"]
+        if not dark or (lit_anywhere and not lit):
+            continue
+        if lit:
+            x = min(dark, key=lambda d: abs(min(abs(d - edge) for edge in lit) - 2))  # two cells in, if it can
+        else:
+            x = min(dark, key=lambda d: abs(d - (len(rows[y]) - 1) / 2))  # a new moon: in the middle
+        return [*rows[:y], rows[y][:x] + "*" + rows[y][x + 1 :], *rows[y + 1 :]]
+    return rows
 
 
 def moon_sprite(moon: Moon, south: bool, utf8: bool) -> tuple[list[str], str]:
@@ -171,9 +176,11 @@ def draw_sky(
         moon = moon or clock.moon()
         sprite, moon_colour = moon_sprite(moon, south, scene.utf8)
         disc = SUPERMOON_DISC if moon.super else MOON_DISC
-        if star_in_moon and moon.phase.endswith("crescent"):
+        joke = star_in_moon and moon.phase != "full"  # "you call this a moon?"
+        if joke:
             sprite = star_in_the_hollow(sprite, disc)
-        if moon.lit > 0.03:  # the unlit side is a black disc over the sky (a new moon isn't seen at all)
+        # The unlit side is a black disc over the sky. A new moon isn't seen at all (except in the joke).
+        if moon.lit > 0.03 or joke:
             dark = [d.replace("#", "D") for d in disc]
             for dy, (line, shape) in enumerate(zip(sprite, dark, strict=True)):
                 sprite[dy] = "".join(
