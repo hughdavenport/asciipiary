@@ -38,7 +38,7 @@ def test_no_sun_at_night_but_a_moon_and_stars() -> None:
     night = sky_at(23.0)
     text = "\n".join(night.row(y) for y in range(night.height))
     assert find(night, "-- O --") is None
-    assert "O" in text  # the moon
+    assert moon_cells(night)  # the moon
     assert text.count("*") + text.count(".") + text.count("+") > 10
 
 
@@ -75,7 +75,9 @@ def test_dusk_gives_snow_an_alpenglow() -> None:
 
 
 def moon_cells(c: Canvas) -> list[tuple[int, int]]:
-    return [(x, y) for y in range(c.height) for x in range(c.width) if c.chars[y][x] == "O"]
+    """The moon's lit cells: in ASCII, blank cells on a moonlit background."""
+    lit = {color("moon light"), color("moon blue")}
+    return [(x, y) for y in range(c.height) for x in range(c.width) if c.bg_at(x, y) in lit]
 
 
 def test_stars_never_shine_through_the_moon() -> None:
@@ -110,7 +112,7 @@ def test_a_supermoon_looks_bigger() -> None:
 
 def test_a_blue_moon_looks_blue() -> None:
     c = night_sky(Moon.showing("blue moon"))
-    assert {c.color_at(x, y) for x, y in moon_cells(c)} == {color("moon blue")}
+    assert {c.bg_at(x, y) for x, y in moon_cells(c)} == {color("moon blue")}
 
 
 def test_the_lit_side_depends_on_the_hemisphere() -> None:
@@ -360,3 +362,14 @@ def test_only_a_full_moon_is_drawn_bigger() -> None:
 
     quarter = Moon(age=Moon.showing("last quarter").age, super=True)
     assert len(moon_sprite(quarter, south=True, utf8=False)[0]) == len(MOON_DISC)
+
+
+def test_the_ascii_moon_is_a_solid_disc_not_letters() -> None:
+    c = night_sky(Moon.showing("full"))
+    assert all(c.chars[y][x] == " " for x, y in moon_cells(c))
+
+
+def test_a_half_moon_looks_half_lit() -> None:
+    for phase in ("first quarter", "last quarter"):
+        lit = len(moon_cells(night_sky(Moon.showing(phase))))
+        assert 6 <= lit <= 9, (phase, lit)  # about half of the 17-cell disc

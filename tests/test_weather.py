@@ -3,7 +3,6 @@ import random
 import pytest
 
 from asciiviary.canvas import Canvas
-from asciiviary.palette import color
 from asciiviary.scene import Scene
 from asciiviary.weather import KINDS, Weather, WeatherSystem, by_name
 from asciiviary.world import LEAVING, PERCHED, World
@@ -149,14 +148,33 @@ def test_bad_weather_means_fewer_visitors() -> None:
     assert arrivals_in("storm") < arrivals_in("clear") * 0.6
 
 
-def test_storm_clouds_are_dark() -> None:
-    ws = system("storm")
-    for _ in range(50):
-        ws.update(0.1)
+@pytest.mark.parametrize("name", ["clear", "cloudy", "rain", "storm", "snow", "fog"])
+@pytest.mark.parametrize("phase", ["day", "dusk", "night"])
+def test_clouds_stand_out_against_the_sky(name: str, phase: str) -> None:
+    """Their colour must differ clearly from the sky's, once the light's been applied."""
+    from asciiviary.palette import PALETTE
+    from asciiviary.sky import shade, sky_colour
+
+    ws = system(name)
+    ws._fill_clouds(anywhere=True)
     c = Canvas(100, 30)
     ws.draw_back(c, t=0.0)
-    cloud_colours = {c.color_at(x, y) for y in range(30) for x in range(100) if c.chars[y][x] in "().-_"}
-    assert color("dark") in cloud_colours
+    shade(c, phase)
+    cells = [(x, y) for y in range(30) for x in range(100) if c.chars[y][x] in "().-_~`"]
+    assert cells
+
+    def luminance(palette_name: str) -> float:
+        n = PALETTE[palette_name][2]
+        if n >= 232:
+            return (n - 232) / 23
+        r, g, b = ((n - 16) // 36, ((n - 16) // 6) % 6, (n - 16) % 6)
+        return (0.3 * r + 0.59 * g + 0.11 * b) / 5
+
+    from asciiviary.palette import NAMES
+
+    sky = luminance(sky_colour(phase, ws, 0.3))
+    for x, y in cells:
+        assert abs(luminance(NAMES[c.color_at(x, y)]) - sky) > 0.15, (name, phase, NAMES[c.color_at(x, y)])
 
 
 def test_weather_is_a_dataclass_you_can_add_to() -> None:

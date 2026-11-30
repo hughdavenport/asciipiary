@@ -47,7 +47,6 @@ TWILIGHT_SHADE = {
     "cyan": "navy",
     "blue": "navy",
     "sand": "buff",
-    "grey": "dark",
 }
 
 
@@ -125,7 +124,9 @@ def moon_disc(moon: Moon) -> list[str]:
 def moon_sprite(moon: Moon, south: bool, utf8: bool) -> tuple[list[str], str]:
     """The moon as a sprite (spaces are dark), and its colour.
 
-    The lit side is on the right as a northern moon waxes, and on the left in the south.
+    Lit cells are "█" in UTF-8. In ASCII they're "L", drawn as moonlit background, since a
+    block of letters reads as text rather than a moon. The lit side is on the right as a
+    northern moon waxes, and on the left in the south.
     """
     disc = moon_disc(moon)
     width = len(disc[0])
@@ -139,9 +140,11 @@ def moon_sprite(moon: Moon, south: bool, utf8: bool) -> tuple[list[str], str]:
                 x = -x
             if south:
                 x = -x
-            # A cell shows if any of it is on the lit side, so even a thin crescent appears.
-            lit = cell == "#" and moon.lit > 0.03 and x + 1 / width > edge
-            row += ("█" if utf8 else "O") if lit else " "
+            # A cell is lit if its middle is on the lit side; for a thin crescent, if any of it
+            # is, so the crescent still shows.
+            reach = 1 / width if moon.lit < 0.25 else 0
+            lit = cell == "#" and moon.lit > 0.03 and x + reach > edge
+            row += ("█" if utf8 else "L") if lit else " "
         rows.append(row)
     return rows, "moon blue" if moon.blue else "white"
 
@@ -229,6 +232,11 @@ def draw_sky(
                 if ch == "D":  # dark side: blank, on black, hiding the sky (and any star) behind it
                     canvas.put(sx + dx, sy + dy, " ")
                     canvas.put_bg(sx + dx, sy + dy, color("moon dark"))
+                elif ch == "L":  # lit side, in ASCII: blank, on moonlight
+                    canvas.put(sx + dx, sy + dy, " ")
+                    canvas.put_bg(
+                        sx + dx, sy + dy, color("moon blue" if c == color("moon blue") else "moon light")
+                    )
                 else:
                     canvas.put(sx + dx, sy + dy, ch, c)
                     if ch == "*":  # the joke star sits on the black too

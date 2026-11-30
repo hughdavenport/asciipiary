@@ -280,7 +280,8 @@ class WeatherSystem:
     def draw_back(self, canvas: Canvas, t: float) -> None:
         """Clouds, behind the landscape."""
         w = self.current
-        c = color("dark" if w.dark else "grey" if not w.sun else "white")
+        # Light against any sky: white, or grey on a storm's darker sky.
+        c = color("grey" if w.dark else "white")
         bg = self.scene.background
         for cloud in self.clouds:
             for dy, line in enumerate(cloud.shape):
