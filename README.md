@@ -4,6 +4,12 @@ asciiquarium, but birds. A little New Zealand nature scene for your
 terminal. Birds fly in, perch, call out, and leave; the weather changes;
 the day turns to night and the night creatures come out.
 
+It's all animated: wings flap, birds hop between perches and call to each
+other, clouds drift, water ripples, stars twinkle, and the sun and moon arc
+across the sky.
+
+![A day in the meadow, sped up: pink dawn, birds flying in to perch and call, a cloudy day, a black night with the moon and ruru, and dawn again](docs/demo.gif)
+
 | | |
 | --- | --- |
 | ![Dawn in the meadow under cloud lit pink: sparrows, tūī, kererū, pīwakawaka, mallards and pekapeka, calling](docs/meadow-dawn.png) | ![A cloudy morning on the coast: tōrea on the beach, a kawau and a tākapu at sea, the sun over the waves](docs/coast-day.png) |
