@@ -97,6 +97,18 @@ def draw_glows(canvas: Canvas, scene: Scene, phase: str, t: float) -> None:
             canvas.put(x, y, dot, color("glow"))
 
 
+def star_in_the_hollow(rows: list[str], disc: list[str]) -> list[str]:
+    """Put a star in a crescent's dark hollow, just in from the lit edge."""
+    middle = len(rows) // 2
+    lit = [x for x, ch in enumerate(rows[middle]) if ch != " "]
+    dark = [x for x, ch in enumerate(rows[middle]) if ch == " " and disc[middle][x] == "#"]
+    if not lit or not dark:
+        return rows
+    x = min(dark, key=lambda d: abs(min(abs(d - edge) for edge in lit) - 2))  # two cells in, if it can
+    row = rows[middle]
+    return [*rows[:middle], row[:x] + "*" + row[x + 1 :], *rows[middle + 1 :]]
+
+
 def moon_sprite(moon: Moon, south: bool, utf8: bool) -> tuple[list[str], str]:
     """The moon as a sprite (spaces are dark), and its colour.
 
@@ -129,6 +141,7 @@ def draw_sky(
     t: float,
     moon: Moon | None = None,
     south: bool = True,
+    star_in_moon: bool = False,
 ) -> None:
     """The sun or moon, and stars, into the empty parts of the canvas.
 
@@ -155,7 +168,10 @@ def draw_sky(
     daylight = clock.sunset - clock.sunrise  # hours the sun is up: 0 in polar night, 24 in midnight sun
     if phase == NIGHT:
         elapsed, span = (clock.hour - clock.sunset) % 24, 24 - daylight
-        sprite, moon_colour = moon_sprite(moon or clock.moon(), south, scene.utf8)
+        moon = moon or clock.moon()
+        sprite, moon_colour = moon_sprite(moon, south, scene.utf8)
+        if star_in_moon and moon.phase.endswith("crescent"):
+            sprite = star_in_the_hollow(sprite, SUPERMOON_DISC if moon.super else MOON_DISC)
         c = color(moon_colour)
     else:
         elapsed, span = (clock.hour - clock.sunrise) % 24, daylight

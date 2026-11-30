@@ -70,3 +70,15 @@ def test_flags_must_be_spelled_out(capsys: pytest.CaptureFixture[str]) -> None:
     # Abbreviations would slip past the southern-latitude handling of --location.
     with pytest.raises(SystemExit):
         options_from(["--loc", "-41.29,174.78"])
+
+
+def test_you_call_this_a_moon(capsys: pytest.CaptureFixture[str]) -> None:
+    assert options_from([])["star_in_moon"] is False
+    assert options_from(["you call this a moon?"])["star_in_moon"] is True
+    assert options_from(["--utf8", "You call this a moon?"])["star_in_moon"] is True
+    with pytest.raises(SystemExit):
+        options_from(["you call this a sun?"])
+    capsys.readouterr()
+    with pytest.raises(SystemExit):
+        options_from(["--help"])
+    assert "moon?" not in capsys.readouterr().out  # a secret

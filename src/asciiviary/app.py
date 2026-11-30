@@ -75,6 +75,7 @@ class Aviary:
         sky_colours: bool = True,
         time_speed: float | None = None,
         show_list: bool | None = None,
+        star_in_moon: bool = False,
     ) -> None:
         """`screensaver` is seconds between random changes of scene, time and weather (None: off)."""
         self.seed = seed if seed is not None else random.randrange(1 << 30)
@@ -91,6 +92,7 @@ class Aviary:
         self.sky_colours = sky_colours
         self.moon_override: int | None = None  # index into MOON_SHOWS, or None for the real moon
         self.south = location is None or location[0] < 0  # which way round the moon is lit
+        self.star_in_moon = star_in_moon
         self.until_shuffle = screensaver or 0.0  # seconds until the screensaver moves on
         self.habitat = habitat_by_name(habitat) or HABITATS[0]
         self.world = World(
@@ -249,7 +251,16 @@ class Aviary:
         world.weather.draw_back(canvas, t)  # clouds, behind the land
         scene.draw_animated(canvas, t)  # water
         shade(canvas, world.clock.phase)  # the light changes the land, not the sky
-        draw_sky(canvas, scene, world.clock, world.weather, t, moon=self.moon(), south=self.south)
+        draw_sky(
+            canvas,
+            scene,
+            world.clock,
+            world.weather,
+            t,
+            self.moon(),
+            self.south,
+            star_in_moon=self.star_in_moon,
+        )
         draw_glows(canvas, scene, world.clock.phase, t)
         if self.sky_colours:
             paint_sky(canvas, scene, world.clock, world.weather)

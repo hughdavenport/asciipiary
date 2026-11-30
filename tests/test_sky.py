@@ -1,5 +1,7 @@
 import random
 
+import pytest
+
 from asciiviary.canvas import Canvas
 from asciiviary.daylight import Clock
 from asciiviary.moon import Moon
@@ -221,3 +223,43 @@ def test_the_midnight_sun_is_up_at_midnight() -> None:
     c.blit(scene.background)
     draw_sky(c, scene, clock, WeatherSystem(scene, random.Random(1), fixed="clear"), t=0.0)
     assert find(c, "O") is not None
+
+
+def moon_box(c: Canvas, moon: Moon, south: bool) -> list[tuple[int, int]]:
+    """Every cell of the moon's disc, dark or lit, found from the full moon in the same spot."""
+    full = moon_cells(night_sky(Moon.showing("full"), south))
+    xs, ys = [x for x, _ in full], [y for _, y in full]
+    return [(x, y) for y in range(min(ys), max(ys) + 1) for x in range(min(xs), max(xs) + 1)]
+
+
+@pytest.mark.parametrize("phase", ["waxing crescent", "waning crescent"])
+@pytest.mark.parametrize("south", [True, False])
+def test_no_star_ever_shows_in_the_dark_of_a_crescent(phase: str, south: bool) -> None:
+    c = night_sky(Moon.showing(phase), south)
+    assert all(c.chars[y][x] not in ".*+" for x, y in moon_box(c, Moon.showing(phase), south))
+
+
+@pytest.mark.parametrize("phase", ["waxing crescent", "waning crescent"])
+@pytest.mark.parametrize("south", [True, False])
+def test_you_call_this_a_moon_puts_a_star_in_the_crescent(phase: str, south: bool) -> None:
+    moon = Moon.showing(phase)
+    scene = Scene(100, 30, utf8=False, rng=random.Random(3))
+    c = Canvas(100, 30)
+    c.blit(scene.background)
+    ws = WeatherSystem(scene, random.Random(1), fixed="clear")
+    draw_sky(c, scene, Clock(mode="fixed", hour=23.0), ws, t=0.0, moon=moon, south=south, star_in_moon=True)
+    lit = set(moon_cells(c))
+    stars = [(x, y) for x, y in moon_box(c, moon, south) if c.chars[y][x] == "*"]
+    assert len(stars) == 1 and stars[0] not in lit
+    sx, sy = stars[0]
+    assert any((sx + dx, sy) in lit for dx in range(-3, 4))  # cradled by the crescent
+
+
+def test_no_star_in_a_full_moon_even_so() -> None:
+    scene = Scene(100, 30, utf8=False, rng=random.Random(3))
+    c = Canvas(100, 30)
+    c.blit(scene.background)
+    ws = WeatherSystem(scene, random.Random(1), fixed="clear")
+    full = Moon.showing("full")
+    draw_sky(c, scene, Clock(mode="fixed", hour=23.0), ws, t=0.0, moon=full, star_in_moon=True)
+    assert all(c.chars[y][x] != "*" for x, y in moon_box(c, full, True))

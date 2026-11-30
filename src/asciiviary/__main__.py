@@ -106,8 +106,13 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
     parser.add_argument("--max-birds", type=int, default=20, help="most birds that turn up by themselves")
     parser.add_argument("--no-spawn", action="store_true", help="only birds you call in with keys")
     parser.add_argument("--mute", action="store_true", help="start with bird calls hidden")
+    parser.add_argument("wish", nargs="?", help=argparse.SUPPRESS)  # see below
     args = parser.parse_args(_join_location(sys.argv[1:] if argv is None else argv))
 
+    # Shh. Ask the right question and the crescent moon gets its star.
+    star_in_moon = args.wish is not None and args.wish.strip().lower() == "you call this a moon?"
+    if args.wish is not None and not star_in_moon:
+        parser.error(f"unrecognized arguments: {args.wish}")
     if args.live:
         args.time, args.weather = "clock", "live"
     if args.weather == "live" and args.location is None:
@@ -128,6 +133,7 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
         location=args.location,
         live_weather=args.weather == "live",
         sky_colours=not args.no_sky,
+        star_in_moon=star_in_moon,
         time_speed=max(1.0, min(10_000.0, args.time_speed)) if args.time_speed else None,
         show_list=bool(args.screensaver) or args.live,  # the birds list starts on for these
     )
