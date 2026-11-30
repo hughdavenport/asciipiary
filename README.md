@@ -6,7 +6,7 @@ the day turns to night and the night creatures come out.
 
 ![A sunny morning in the meadow: mallards, kererū and a tūī flying in, with the list of who's about in the corner](docs/screenshot-day.png)
 
-![Night in the bush (with --utf8): stars, the last-quarter moon, a ruru, a kiwi, a booming kākāpō, and glow-worms under the ferns](docs/screenshot-night.png)
+![Night in the bush (with --utf8): stars, a crescent moon behind a cloud, a pekapeka, a ruru, a kiwi, a booming kākāpō, and glow-worms under the ferns](docs/screenshot-night.png)
 
 ## Install
 
