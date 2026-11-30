@@ -101,9 +101,12 @@ class Clock:
         return 86400 / self.day_length
 
     def set_rate(self, rate: float) -> None:
-        """Run the day at `rate` times real time. Real time carries on from now at the new pace."""
+        """Run the day at `rate` times real time, carrying on from the time it is now.
+
+        Real time, or a time that was standing still, starts running at the new pace.
+        """
         self.day_length = 86400 / rate
-        if self.mode == "clock" and rate != 1:
+        if self.mode == "fixed" or (self.mode == "clock" and rate != 1):
             self.mode = "cycle"
 
     def middle(self, phase: str) -> float:

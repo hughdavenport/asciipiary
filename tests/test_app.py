@@ -219,7 +219,7 @@ def test_help_lists_the_weather_and_time_keys() -> None:
 
 
 def test_screensaver_shuffles_scene_time_and_weather_every_minute() -> None:
-    app = make(screensaver=60.0)
+    app = make(screensaver=60.0, time="cycle")
     seen_scenes, seen_phases, seen_weather = set(), set(), set()
     for _ in range(40):
         before = app.habitat.name
@@ -229,7 +229,7 @@ def test_screensaver_shuffles_scene_time_and_weather_every_minute() -> None:
         assert app.habitat.name != before  # never the same scene twice running
         weather = app.world.weather
         assert weather.fixed and weather.current.name in app.habitat.weather
-        assert app.world.clock.mode == "fixed"  # held until the next change
+        assert app.world.clock.mode == "cycle"  # the day carries on from its new time
         seen_scenes.add(app.habitat.name)
         seen_phases.add(app.world.clock.phase)
         seen_weather.add(weather.current.name)
@@ -523,3 +523,23 @@ def test_a_terminal_that_cant_hide_the_cursor_is_fine(monkeypatch: pytest.Monkey
 
     monkeypatch.setattr(curses, "curs_set", refuse)
     hide_cursor()  # doesn't raise
+
+
+def test_screensaver_keeps_the_pace_of_the_day() -> None:
+    app = make(screensaver=60.0, time="cycle", time_speed=3.0)
+    app.tick(61.0)
+    clock = app.world.clock
+    assert clock.mode == "cycle" and clock.rate == pytest.approx(3.0)
+    assert "x3" in app.render()[1]
+
+
+def test_screensaver_with_a_fixed_time_holds_each_new_time() -> None:
+    app = make(screensaver=60.0, time="night")
+    app.tick(61.0)
+    assert app.world.clock.mode == "fixed"
+
+
+def test_time_speed_with_a_fixed_time_starts_then_and_runs() -> None:
+    app = make(time="night", time_speed=3.0)
+    clock = app.world.clock
+    assert clock.mode == "cycle" and clock.phase == "night" and clock.rate == pytest.approx(3.0)

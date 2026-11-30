@@ -225,7 +225,8 @@ class Aviary:
     def shuffle(self) -> None:
         """Screensaver: off to a random scene, at a random time of day, in random weather.
 
-        Real time or live weather (--live) are left alone: you asked for those.
+        Real time or live weather (--live) are left alone: you asked for those. A fixed
+        --time holds each new time; otherwise the day runs on from it.
         """
         rng, world = self.rng, self.world
         self.habitat = rng.choice([h for h in HABITATS if h is not self.habitat] or HABITATS)
@@ -236,7 +237,7 @@ class Aviary:
             odds = self.habitat.weather or {"clear": 1.0}
             world.weather.set(rng.choices(list(odds), weights=list(odds.values()))[0])
         if world.clock.mode != "clock":
-            world.clock.mode = "fixed"
+            # A new time of day; a running day carries on from there at the same pace.
             world.clock.hour = world.clock.middle(rng.choice(list(MIDDLES)))
 
     def render(self) -> tuple[Canvas, str]:
