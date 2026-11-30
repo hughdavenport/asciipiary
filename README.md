@@ -93,7 +93,7 @@ Nothing touches the network unless you ask for live weather.
 `--screensaver` is for leaving it running: every 5 minutes (or `--screensaver 60`
 for every minute) it moves to a random scene, at a random time of day, in
 random weather. With `--live` it keeps your real time and weather and just
-changes scene, and it shows who's about (`l` hides that). `b` hides the status
+changes scene. It and `--live` start with the list of who's about showing (`l` hides it). `b` hides the status
 bar (in any mode) so it's all scenery, and `--no-sky` starts with the sky
 colours off (`k` toggles them).
 

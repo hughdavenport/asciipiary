@@ -48,3 +48,9 @@ def test_time_speed() -> None:
     assert options_from(["--time-speed", "3"])["time_speed"] == 3.0
     opts = options_from(["--live", "--location", "51.48,0", "--time-speed", "3"])
     assert (opts["time"], opts["time_speed"]) == ("clock", 3.0)
+
+
+def test_the_birds_list_starts_on_in_live_and_screensaver_modes() -> None:
+    assert options_from([])["show_list"] is False
+    assert options_from(["--live", "--location", "51.48,0"])["show_list"] is True
+    assert options_from(["--screensaver"])["show_list"] is True

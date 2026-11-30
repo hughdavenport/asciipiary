@@ -116,6 +116,7 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
         live_weather=args.weather == "live",
         sky_colours=not args.no_sky,
         time_speed=max(1.0, min(10_000.0, args.time_speed)) if args.time_speed else None,
+        show_list=bool(args.screensaver) or args.live,  # the birds list starts on for these
     )
 
 

@@ -495,3 +495,8 @@ def test_the_moon_faces_the_right_way_for_the_hemisphere() -> None:
     assert make().south  # no location: an NZ sky
     assert make(location=(-41.3, 174.8)).south
     assert not make(location=(51.48, 0.0)).south
+
+
+def test_the_birds_list_can_start_on() -> None:
+    assert make(show_list=True).show_here
+    assert not make(show_list=False, screensaver=300.0).show_here  # said so explicitly
