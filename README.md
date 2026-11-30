@@ -8,27 +8,30 @@ It's all animated: wings flap, birds hop between perches and call to each
 other, clouds drift, water ripples, stars twinkle, and the sun and moon arc
 across the sky.
 
-![A day in the meadow, sped up: pink dawn, birds flying in to perch and call, a cloudy day, a black night with the moon and ruru, and dawn again](docs/demo.gif)
-
 It comes in two looks: plain ASCII, which works anywhere, and `--utf8`,
-with Unicode scenery and Māori names spelt with their macrons.
+with Unicode scenery and Māori names spelt with their macrons. Below, each
+has a day in the meadow, sped up, and the same four moments as stills.
 
 ### ASCII
 
+![A day in the meadow, sped up, in ASCII: pink dawn, birds flying in to perch and call, a cloudy day, a black night with the moon, bats and ruru, and dawn again](docs/demo.gif)
+
 | | |
 | --- | --- |
-| ![Dawn in the meadow under cloud lit pink: sparrows, tūī, kererū, pīwakawaka, mallards and pekapeka, calling](docs/meadow-dawn.png) | ![A cloudy morning on the coast: tōrea on the beach, a kawau and a tākapu at sea, the sun over the waves](docs/coast-day.png) |
-| *Dawn in the meadow* | *Morning on the coast* |
-| ![Night in the bush: stars, the moon, ruru in the trees, a kākāpō and a kiwi, glow-worms under the ferns](docs/bush-night.png) | ![Snow in the alpine: kea, a pīhoihoi and a pīwauwau among the rocks, under jagged peaks, with a tarn](docs/alpine-snow.png) |
+| ![Dawn in the meadow under pink clouds: starlings, sparrows, kererū, pīwakawaka, a pūkeko and a tūī, and a ruru heading home](docs/meadow-dawn.png) | ![Midday on the coast: sparrows and tarāpunga in a flowering pōhutukawa, a karoro and a tākapu overhead, a kawau at sea, a tōrea on the shore](docs/coast-day.png) |
+| *Dawn in the meadow* | *Midday on the coast* |
+| ![Night in the bush: stars and a last-quarter moon, pekapeka flying, ruru in the trees, kiwi and kākāpō on the forest floor, glow-worms under the ferns](docs/bush-night.png) | ![Snow in the alpine: snow falling on the peaks, kea, pīwauwau, a pīhoihoi and a karoro by the tarn](docs/alpine-snow.png) |
 | *Night in the bush* | *Snow in the alpine* |
 
 ### UTF-8 (`--utf8`)
 
+![A day in the meadow, sped up, in UTF-8: pink dawn, birds flying in to perch and call, a cloudy day, a black night with the moon, bats and ruru, and dawn again](docs/demo-utf8.gif)
+
 | | |
 | --- | --- |
-| ![A clear morning in the meadow: the sun over rolling green hills, sparrows, starlings, a pīwakawaka and a tūī, mallards on the pond](docs/meadow-day-utf8.png) | ![A clear morning on the coast: tarāpunga and karoro squabbling overhead, tākapu and a kawau at sea, a tōrea on the shore](docs/coast-day-utf8.png) |
-| *Morning in the meadow* | *Morning on the coast* |
-| ![Night in the bush: stars and a last-quarter moon, ruru and pekapeka in the trees, kākāpō and a kiwi on the forest floor](docs/bush-night-utf8.png) | ![Snow in the alpine: snow-capped peaks, kea, a pīhoihoi and a pīwauwau by the tarn](docs/alpine-snow-utf8.png) |
+| ![Dawn in the meadow under pink clouds: starlings, sparrows, kererū, pīwakawaka, a pūkeko and a tūī, and a ruru heading home](docs/meadow-dawn-utf8.png) | ![Midday on the coast: sparrows and tarāpunga in a flowering pōhutukawa, a karoro and a tākapu overhead, a kawau at sea, a tōrea on the shore](docs/coast-day-utf8.png) |
+| *Dawn in the meadow* | *Midday on the coast* |
+| ![Night in the bush: stars and a last-quarter moon, pekapeka flying, ruru in the trees, kiwi and kākāpō on the forest floor, glow-worms under the ferns](docs/bush-night-utf8.png) | ![Snow in the alpine: snow falling on the peaks, kea, pīwauwau, a pīhoihoi and a karoro by the tarn](docs/alpine-snow-utf8.png) |
 | *Night in the bush* | *Snow in the alpine* |
 
 ## Install
