@@ -185,13 +185,13 @@ def test_redirects_are_refused_so_the_location_only_goes_to_open_meteo() -> None
             headers = Message()
             headers["Location"] = "http://example.invalid/?latitude=51.48"
             response = urllib.response.addinfourl(io.BytesIO(b""), headers, req.full_url, code=302)
-            response.msg = "Found"
+            response.msg = "Found"  # type: ignore[attr-defined]  # urllib reads it; the stubs don't say so
             return response
 
         def http_open(self, req: urllib.request.Request) -> urllib.response.addinfourl:
             followed.append(req.full_url)
             response = urllib.response.addinfourl(io.BytesIO(b"{}"), Message(), req.full_url, code=200)
-            response.msg = "OK"
+            response.msg = "OK"  # type: ignore[attr-defined]
             return response
 
     director = opener()

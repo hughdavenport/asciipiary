@@ -500,3 +500,26 @@ def test_the_moon_faces_the_right_way_for_the_hemisphere() -> None:
 def test_the_birds_list_can_start_on() -> None:
     assert make(show_list=True).show_here
     assert not make(show_list=False, screensaver=300.0).show_here  # said so explicitly
+
+
+def test_colour_pairs_share_when_the_terminal_only_has_eight_colours() -> None:
+    from asciiviary.app import pair_numbers
+    from asciiviary.palette import NAMES
+
+    ids = range(len(NAMES))
+    backgrounds = [0] + [i for i, name in enumerate(NAMES) if name.startswith("sky")]  # all that's ever used
+    poor = {pair_numbers(fg, bg, rich=False, default_fg=-1, default_bg=-1) for fg in ids for bg in backgrounds}
+    assert len(poor) <= 63  # fits the 64 pairs of an 8-colour terminal, with pair 0 spare
+    rich = {pair_numbers(fg, bg, rich=True, default_fg=-1, default_bg=-1) for fg in ids for bg in backgrounds}
+    assert len(rich) > len(poor)
+    assert pair_numbers(0, 0, rich=True, default_fg=-1, default_bg=-1) == (-1, -1)
+
+
+def test_a_terminal_that_cant_hide_the_cursor_is_fine(monkeypatch: pytest.MonkeyPatch) -> None:
+    from asciiviary.app import hide_cursor
+
+    def refuse(visibility: int) -> int:
+        raise curses.error("no civis")
+
+    monkeypatch.setattr(curses, "curs_set", refuse)
+    hide_cursor()  # doesn't raise

@@ -339,45 +339,57 @@ def draw_box(canvas: Canvas, title: str, lines: list[str], utf8: bool, corner: b
 # ---- curses ------------------------------------------------------------------
 
 
+def pair_numbers(fg: int, bg: int, rich: bool, default_fg: int, default_bg: int) -> tuple[int, int]:
+    """The curses colour numbers for a (colour, background) of palette ids.
+
+    On an 8-colour terminal many palette colours come out the same, so they share a pair.
+    """
+
+    def number(palette_id: int, fallback: int) -> int:
+        if palette_id == 0:
+            return fallback
+        n8, _, n256 = PALETTE[NAMES[palette_id]]
+        return n256 if rich else (n8 if n8 >= 0 else fallback)
+
+    return number(fg, default_fg), number(bg, default_bg)
+
+
 class Painter:
     """Curses attributes for (colour, background) pairs, set up as they're first needed."""
 
     def __init__(self) -> None:
-        self.pairs: dict[tuple[int, int], int] = {}
+        self.pairs: dict[tuple[int, int], int] = {}  # by curses colour numbers, so pairs are shared
         self.colors = curses.has_colors()
         if not self.colors:
             return
         curses.start_color()
         try:
             curses.use_default_colors()
-            self.default_bg = -1
+            self.default_fg = self.default_bg = -1
         except curses.error:
-            self.default_bg = curses.COLOR_BLACK
+            self.default_fg, self.default_bg = curses.COLOR_WHITE, curses.COLOR_BLACK
         self.rich = curses.COLORS >= 256
         self.limit = curses.COLOR_PAIRS - 1
-
-    def _number(self, palette_id: int, fallback: int) -> int:
-        if palette_id == 0:
-            return fallback
-        fg8, _, fg256 = PALETTE[NAMES[palette_id]]
-        return fg256 if self.rich else (fg8 if fg8 >= 0 else curses.COLOR_WHITE)
 
     def attr(self, fg: int, bg: int) -> int:
         if not self.colors:
             return 0
-        key = (fg, bg)
+        key = pair_numbers(fg, bg, self.rich, self.default_fg, self.default_bg)
         if key not in self.pairs:
             if len(self.pairs) >= self.limit:
                 return self.attr(fg, 0) if bg else 0  # out of pairs: drop the background
-            number = len(self.pairs) + 1
-            curses.init_pair(
-                number,
-                self._number(fg, -1 if self.default_bg == -1 else curses.COLOR_WHITE),
-                self._number(bg, self.default_bg),
-            )
-            self.pairs[key] = number
+            self.pairs[key] = len(self.pairs) + 1
+            curses.init_pair(self.pairs[key], *key)
         bold = not self.rich and PALETTE[NAMES[fg]][1]
         return curses.color_pair(self.pairs[key]) | (curses.A_BOLD if bold else 0)
+
+
+def hide_cursor() -> None:
+    """Hide the cursor, if the terminal can."""
+    try:
+        curses.curs_set(0)
+    except curses.error:
+        pass
 
 
 def _paint(screen: "curses.window", canvas: Canvas, status: str, painter: Painter) -> None:
@@ -398,7 +410,7 @@ def _paint(screen: "curses.window", canvas: Canvas, status: str, painter: Painte
 
 
 def run(screen: "curses.window", /, fps: float, **options: object) -> None:
-    curses.curs_set(0)
+    hide_cursor()
     screen.keypad(True)
     screen.timeout(int(1000 / fps))
     painter = Painter()
