@@ -152,10 +152,16 @@ class WeatherSystem:
         self.set(KINDS[(KINDS.index(self.current) + 1) % len(KINDS)].name)
 
     def set_scene(self, scene: Scene) -> None:
+        """A new backdrop: the clouds and the falling rain and snow that still fit it carry on."""
         self.scene = scene
         self._read_habitat()
-        self.clouds.clear()
-        self.drops.clear()
+        top = max(1, scene.horizon_y // 3)
+        self.clouds = [c for c in self.clouds if c.x < scene.width + 2 and c.y <= top]
+        self.drops = [
+            d
+            for d in self.drops
+            if d.y < scene.height and abs(d.x - scene.width / 2) < scene.width / 2 + self._drift(d)
+        ]
         self._fill_clouds(anywhere=True)
 
     def label(self) -> str:

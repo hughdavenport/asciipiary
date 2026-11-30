@@ -194,3 +194,30 @@ def test_upwind_rain_isnt_lost_before_it_reaches_the_screen() -> None:
     while drop.x < 0:
         ws.update(0.05)
         assert drop in ws.drops, (drop.x, drop.y)
+
+
+def test_switching_charset_keeps_the_clouds_and_the_snow() -> None:
+    # Pressing u mid-snowfall shouldn't stop the snow, or blow the clouds somewhere else.
+    ws = system("snow")
+    for _ in range(40):
+        ws.update(0.25)
+    clouds = [(c.x, c.y) for c in ws.clouds]
+    drops = [(d.x, d.y) for d in ws.drops]
+    assert clouds and drops
+    ws.set_scene(Scene(100, 30, utf8=True, rng=random.Random(3)))
+    assert [(c.x, c.y) for c in ws.clouds] == clouds
+    assert [(d.x, d.y) for d in ws.drops] == drops
+
+
+def test_a_smaller_scene_keeps_only_the_weather_that_fits() -> None:
+    ws = system("snow")
+    for _ in range(40):
+        ws.update(0.25)
+    small = Scene(40, 12, utf8=False, rng=random.Random(3))
+    ws.set_scene(small)
+    top = max(1, small.horizon_y // 3)
+    assert ws.clouds
+    assert all(c.x < small.width + 2 and c.y <= top for c in ws.clouds)
+    assert all(
+        d.y < small.height and abs(d.x - small.width / 2) < small.width / 2 + ws._drift(d) for d in ws.drops
+    )
