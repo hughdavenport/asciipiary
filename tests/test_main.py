@@ -97,3 +97,22 @@ def test_the_secret_works_alongside_the_screensaver(argv: list[str], screensaver
     opts = options_from(argv)
     assert opts["star_in_moon"] is True
     assert opts["screensaver"] == screensaver
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "you call that a moon?",
+        "You call this a moon",
+        "  you  call   THAT a moon ?  ",
+        "you call this a moon??",
+    ],
+)
+def test_the_secret_forgives_a_little(phrase: str) -> None:
+    assert options_from(["--screensaver", phrase])["star_in_moon"] is True
+
+
+@pytest.mark.parametrize("phrase", ["you call this a sun?", "call this a moon?", "you call this a moonbeam?"])
+def test_but_not_too_much(phrase: str) -> None:
+    with pytest.raises(SystemExit):
+        options_from([phrase])

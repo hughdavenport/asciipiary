@@ -33,7 +33,9 @@ def _number(text: str) -> float:
 
 
 def _is_the_question(arg: str) -> bool:
-    return arg.strip().lower() == "you call this a moon?"
+    """ "you call this a moon?", give or take "that", the question marks, spacing and capitals."""
+    words = arg.lower().replace("?", " ").split()
+    return words in (["you", "call", "this", "a", "moon"], ["you", "call", "that", "a", "moon"])
 
 
 def _join_location(argv: Sequence[str]) -> list[str]:
