@@ -59,6 +59,19 @@ From a clone, `uv run asciiviary` does the same.
 
 Calls float up from the birds as text (`~chirp~`, `*click*`, `*BOOM*`).
 
+## Who lives where
+
+Each scene's birds by day and at night. At dawn and dusk you'll see both.
+Press `?` to see which are about right now, with their keys.
+
+| scene | by day | at night |
+| --- | --- | --- |
+| meadow | sparrow, pīwakawaka (fantail), tūī, kererū (NZ pigeon), mallard, starling, pūkeko, kāhu (harrier) | ruru (morepork), pekapeka (long-tailed bat), little owl |
+| coast | tarāpunga (red-billed gull), karoro (black-backed gull), tōrea (oystercatcher), kawau (shag), tākapu (gannet), kōtare (kingfisher), sparrow, kāhu (harrier) | kororā (little penguin), tītī (sooty shearwater), ōi (grey-faced petrel) |
+| bush | tūī, korimako (bellbird), kererū (NZ pigeon), pīwakawaka (fantail), miromiro (tomtit), kākā | ruru (morepork), kiwi, kākāpō, pekapeka (long-tailed bat) |
+| wetland | mallard, kakīānau (black swan), pūkeko, matuku moana (white-faced heron), kōtare (kingfisher), pīwakawaka (fantail), kāhu (harrier) | matuku-hūrepo (bittern), pekapeka (long-tailed bat), pāteke (brown teal), pūweto (spotless crake) |
+| alpine | kea, pīwauwau (rock wren), pīhoihoi (pipit), karoro (black-backed gull), kārearea (falcon), kāhu (harrier) | kākāpō, roroa (great spotted kiwi) |
+
 ## Following real life
 
 ```
