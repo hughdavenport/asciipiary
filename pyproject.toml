@@ -1,6 +1,6 @@
 [project]
 name = "asciiviary"
-version = "1.0.0"
+version = "1.0.1"
 description = "A New Zealand bird scene for your terminal: birds fly in, perch, sing, and scatter, through weather, day and night."
 readme = "README.md"
 license = "MIT"
