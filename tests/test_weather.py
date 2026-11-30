@@ -162,3 +162,17 @@ def test_storm_clouds_are_dark() -> None:
 def test_weather_is_a_dataclass_you_can_add_to() -> None:
     w = Weather("hail", clouds=2.0, neighbours=("storm",))
     assert w.name == "hail" and w.rain == 0.0
+
+
+def test_upwind_rain_isnt_lost_before_it_reaches_the_screen() -> None:
+    from asciiviary.weather import Drop
+
+    tall = Scene(100, 60, utf8=False, rng=random.Random(3))
+    ws = WeatherSystem(tall, random.Random(1), fixed="storm")
+    w = ws.current
+    vy = 16.0
+    drop = Drop(x=-w.wind * tall.height / vy, y=0.0, vx=w.wind, vy=vy, snow=False)  # the furthest upwind start
+    ws.drops = [drop]
+    while drop.x < 0:
+        ws.update(0.05)
+        assert drop in ws.drops, (drop.x, drop.y)

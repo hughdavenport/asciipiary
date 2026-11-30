@@ -327,3 +327,14 @@ def test_twilight_favours_whoever_s_time_is_coming() -> None:
     world.clock = Clock.from_option("day")
     weights = {s.name: w for s, w in world.residents()}
     assert weights["tui"] == base["tui"]
+
+
+def test_the_same_seed_flaps_the_same_wings() -> None:
+    import random
+
+    flaps = []
+    for _ in range(2):
+        scene = Scene(100, 30, utf8=False, rng=random.Random(5))
+        world = World(scene, rng=random.Random(77), autospawn=False)
+        flaps.append([b.flap for b in world.spawn(make_species(flock=(3, 3)))])
+    assert flaps[0] == flaps[1]

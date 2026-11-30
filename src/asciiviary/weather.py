@@ -208,7 +208,10 @@ class WeatherSystem:
             wobble = math.sin(d.y * 1.7 + d.x) * 0.8 if d.snow else 0.0
             d.x += (d.vx + wobble) * dt
             d.y += d.vy * dt
-        self.drops = [d for d in self.drops if d.y < height and -10 < d.x < width + 10]
+        # Keep drops until they've fallen past the bottom; slanted ones can start well off to the side.
+        self.drops = [
+            d for d in self.drops if d.y < height and abs(d.x - width / 2) < width / 2 + self._drift(d)
+        ]
 
         self.flash = max(0.0, self.flash - dt)
         if w.lightning and self.rng.random() < w.lightning * dt:
@@ -219,6 +222,10 @@ class WeatherSystem:
                 self.thunder_in = None
                 return True
         return False
+
+    def _drift(self, d: Drop) -> float:
+        """How far off screen a drop can be and still fall into view."""
+        return abs(d.vx) * self.scene.height / d.vy + 10
 
     def _change(self) -> None:
         options = [

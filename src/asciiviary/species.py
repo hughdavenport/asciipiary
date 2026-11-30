@@ -63,11 +63,6 @@ class Species:
         text = f"{main} ({self.english})" if self.maori and self.english and self.english != main else main
         return text if utf8 else plain(text)
 
-    def short(self, utf8: bool) -> str:
-        """Just the first name: "kererū"."""
-        text = self.maori or self.english or self.name
-        return text if utf8 else plain(text)
-
     def sprites(self, utf8: bool) -> tuple[list[Sprite], list[Sprite]]:
         """(flight frames, perched frames) for the chosen character set."""
         if utf8:

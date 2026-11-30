@@ -6,7 +6,7 @@ perch. Sprites are drawn centred on x, in the rows just above y.
 
 import math
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from . import events
@@ -60,7 +60,7 @@ class Bird:
     timer: float = 0.0  # time left on the perch
     pose: int = 0  # which perched frame is showing
     pose_timer: float = 0.0
-    flap: float = field(default_factory=random.random)
+    flap: float = 0.0  # where it is in its wingbeat
     loops_left: int = 0  # passes back across the screen before it really leaves
     passing: bool = False  # never meant to land: just flying through
 
@@ -263,6 +263,7 @@ class World:
                 flock_id=self._next_flock,
                 flock_size=count,
                 facing=-side,
+                flap=rng.random(),  # flocks don't flap in lockstep
             )
             if spot is not None:
                 bird.fly_to(spot)
