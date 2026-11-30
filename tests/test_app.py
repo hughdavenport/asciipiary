@@ -413,9 +413,29 @@ def test_the_birds_list_counts_down_as_birds_leave() -> None:
     run(app.world, 15)
     assert here_lines(app.world, utf8=False) == ["3 tui"]
     app.world.perched()[0].leave()
-    assert here_lines(app.world, utf8=False) == ["2 tui"]
+    assert here_lines(app.world, utf8=False) == ["3 tui"]  # still in sight as it takes off
+    run(app.world, 10)
+    assert here_lines(app.world, utf8=False) == ["2 tui"]  # flown off
     app.world.startle()
+    run(app.world, 10)
     assert here_lines(app.world, utf8=False) == ["nobody about just now"]
+
+
+def test_a_kiwi_walking_off_still_counts_while_you_can_see_it() -> None:
+    from asciiviary.app import here_lines
+
+    app = make(habitat="alpine", time="day")
+    kiwi = app.world.spawn(
+        make_species(
+            name="roroa", flightless=True, perches_on=frozenset({"ground"}), speed=3.5, stay=(100.0, 100.0)
+        )
+    )[0]
+    run(app.world, 40)
+    kiwi.leave()
+    run(app.world, 0.5)
+    assert kiwi in app.world.birds and kiwi.is_leaving
+    assert here_lines(app.world, utf8=False) == ["1 roroa"]
+    assert "1 bird" in app.render()[1]
 
 
 def test_birds_passing_through_count_while_in_view() -> None:
