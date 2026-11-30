@@ -54,3 +54,19 @@ def test_the_birds_list_starts_on_in_live_and_screensaver_modes() -> None:
     assert options_from([])["show_list"] is False
     assert options_from(["--live", "--location", "51.48,0"])["show_list"] is True
     assert options_from(["--screensaver"])["show_list"] is True
+
+
+@pytest.mark.parametrize("flag", ["--screensaver", "--day-length", "--time-speed", "--fps"])
+@pytest.mark.parametrize("value", ["inf", "-inf", "nan"])
+def test_numbers_must_be_real_numbers(flag: str, value: str, capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exit_:
+        options_from([flag, value])
+    assert exit_.value.code == 2
+    if not value.startswith("-"):  # argparse turns "-inf" away itself, as an unknown option
+        assert "number" in capsys.readouterr().err
+
+
+def test_flags_must_be_spelled_out(capsys: pytest.CaptureFixture[str]) -> None:
+    # Abbreviations would slip past the southern-latitude handling of --location.
+    with pytest.raises(SystemExit):
+        options_from(["--loc", "-41.29,174.78"])

@@ -1,6 +1,7 @@
 import argparse
 import curses
 import locale
+import math
 import os
 import sys
 from collections.abc import Sequence
@@ -18,6 +19,17 @@ def _location(text: str) -> tuple[float, float]:
         return parse_location(text)
     except ValueError as e:
         raise argparse.ArgumentTypeError(f"{e} (e.g. -41.29,174.78)") from e
+
+
+def _number(text: str) -> float:
+    """A float that's a real, finite number: no inf or nan."""
+    try:
+        value = float(text)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(f"{text!r} isn't a number") from e
+    if not math.isfinite(value):
+        raise argparse.ArgumentTypeError(f"{text!r} isn't a usable number")
+    return value
 
 
 def _join_location(argv: Sequence[str]) -> list[str]:
@@ -40,6 +52,7 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
     """Parse the command line into the options for the app."""
     parser = argparse.ArgumentParser(
         prog="asciiviary",
+        allow_abbrev=False,  # --loc would slip past _join_location
         description="An ASCII aviary: birds fly in, perch, sing, and scatter. Press ? for keys.",
     )
     parser.add_argument("-u", "--utf8", action="store_true", help="use Unicode characters for nicer scenery")
@@ -60,11 +73,11 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
         help="cycle runs a fast day; clock follows yours; or stay at one time (t skips ahead)",
     )
     parser.add_argument(
-        "--day-length", type=float, default=10.0, help="minutes for a whole day in the cycle (default 10)"
+        "--day-length", type=_number, default=10.0, help="minutes for a whole day in the cycle (default 10)"
     )
     parser.add_argument(
         "--time-speed",
-        type=float,
+        type=_number,
         metavar="N",
         help="the day runs N times faster than real time (e.g. 3); birds aren't hurried. [ and ] change it",
     )
@@ -81,7 +94,7 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
     )
     parser.add_argument(
         "--screensaver",
-        type=float,
+        type=_number,
         nargs="?",
         const=300.0,
         metavar="SECONDS",
@@ -89,7 +102,7 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
     )
     parser.add_argument("--no-sky", action="store_true", help="start with the sky colours off (k toggles)")
     parser.add_argument("--seed", type=int, help="seed for a repeatable scene and birds")
-    parser.add_argument("--fps", type=float, default=15.0, help="frames per second (default 15)")
+    parser.add_argument("--fps", type=_number, default=15.0, help="frames per second (default 15)")
     parser.add_argument("--max-birds", type=int, default=20, help="most birds that turn up by themselves")
     parser.add_argument("--no-spawn", action="store_true", help="only birds you call in with keys")
     parser.add_argument("--mute", action="store_true", help="start with bird calls hidden")
