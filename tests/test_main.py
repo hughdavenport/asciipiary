@@ -82,3 +82,18 @@ def test_you_call_this_a_moon(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit):
         options_from(["--help"])
     assert "moon?" not in capsys.readouterr().out  # a secret
+
+
+@pytest.mark.parametrize(
+    ("argv", "screensaver"),
+    [
+        (["--screensaver", "you call this a moon?"], 300.0),
+        (["you call this a moon?", "--screensaver"], 300.0),
+        (["--screensaver", "30", "you call this a moon?"], 30.0),
+        (["--screensaver", "YOU CALL THIS A MOON?", "--utf8"], 300.0),
+    ],
+)
+def test_the_secret_works_alongside_the_screensaver(argv: list[str], screensaver: float) -> None:
+    opts = options_from(argv)
+    assert opts["star_in_moon"] is True
+    assert opts["screensaver"] == screensaver

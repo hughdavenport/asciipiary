@@ -32,6 +32,10 @@ def _number(text: str) -> float:
     return value
 
 
+def _is_the_question(arg: str) -> bool:
+    return arg.strip().lower() == "you call this a moon?"
+
+
 def _join_location(argv: Sequence[str]) -> list[str]:
     """Turn `--location -41.29,174.78` into `--location=-41.29,174.78`.
 
@@ -106,13 +110,12 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
     parser.add_argument("--max-birds", type=int, default=20, help="most birds that turn up by themselves")
     parser.add_argument("--no-spawn", action="store_true", help="only birds you call in with keys")
     parser.add_argument("--mute", action="store_true", help="start with bird calls hidden")
-    parser.add_argument("wish", nargs="?", help=argparse.SUPPRESS)  # see below
-    args = parser.parse_args(_join_location(sys.argv[1:] if argv is None else argv))
+    # Shh. Ask the right question and the crescent moon gets its star. It's taken out before
+    # argparse sees it, so it goes anywhere (even after --screensaver) and stays out of --help.
+    argv = list(sys.argv[1:] if argv is None else argv)
+    star_in_moon = any(_is_the_question(a) for a in argv)
+    args = parser.parse_args(_join_location([a for a in argv if not _is_the_question(a)]))
 
-    # Shh. Ask the right question and the crescent moon gets its star.
-    star_in_moon = args.wish is not None and args.wish.strip().lower() == "you call this a moon?"
-    if args.wish is not None and not star_in_moon:
-        parser.error(f"unrecognized arguments: {args.wish}")
     if args.live:
         args.time, args.weather = "clock", "live"
     if args.weather == "live" and args.location is None:
