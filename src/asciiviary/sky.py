@@ -8,12 +8,15 @@ import math
 
 from .canvas import Canvas
 from .daylight import Clock
+from .moon import Moon
 from .palette import color
 from .scene import Scene
 from .species import DAWN, DUSK, NIGHT
 from .weather import WeatherSystem
 
-MOON = [" .-.", "(  (", " `-'"]
+# The moon's disc, cell by cell: "#" is part of the disc.
+MOON_DISC = [" ##### ", "#######", " ##### "]
+SUPERMOON_DISC = ["  #####  ", "#########", "#########", "  #####  "]
 STARS = ".*+."
 STARS_UTF8 = "·*+∙"
 
@@ -94,8 +97,43 @@ def draw_glows(canvas: Canvas, scene: Scene, phase: str, t: float) -> None:
             canvas.put(x, y, dot, color("glow"))
 
 
-def draw_sky(canvas: Canvas, scene: Scene, clock: Clock, weather: WeatherSystem, t: float) -> None:
-    """The sun or moon, and stars, into the empty parts of the canvas."""
+def moon_sprite(moon: Moon, south: bool, utf8: bool) -> tuple[list[str], str]:
+    """The moon as a sprite (spaces are dark), and its colour.
+
+    The lit side is on the right as a northern moon waxes, and on the left in the south.
+    """
+    disc = SUPERMOON_DISC if moon.super else MOON_DISC
+    width = len(disc[0])
+    edge = 1 - 2 * moon.lit  # the terminator, from 1 (new) to -1 (full), across a disc from -1 to 1
+    rows = []
+    for line in disc:
+        row = ""
+        for col, cell in enumerate(line):
+            x = (col + 0.5) / width * 2 - 1
+            if not moon.waxing:
+                x = -x
+            if south:
+                x = -x
+            # A cell shows if any of it is on the lit side, so even a thin crescent appears.
+            lit = cell == "#" and moon.lit > 0.03 and x + 1 / width > edge
+            row += ("█" if utf8 else "O") if lit else " "
+        rows.append(row)
+    return rows, "moon blue" if moon.blue else "white"
+
+
+def draw_sky(
+    canvas: Canvas,
+    scene: Scene,
+    clock: Clock,
+    weather: WeatherSystem,
+    t: float,
+    moon: Moon | None = None,
+    south: bool = True,
+) -> None:
+    """The sun or moon, and stars, into the empty parts of the canvas.
+
+    `moon` defaults to the clock's moon; `south` puts the moon's lit side the southern way round.
+    """
     phase = clock.phase
     w, h = canvas.width, canvas.height
     top = max(1, scene.horizon_y - 2)
@@ -116,7 +154,8 @@ def draw_sky(canvas: Canvas, scene: Scene, clock: Clock, weather: WeatherSystem,
     # out from below the horizon (behind the hills), arcs over, and sinks again.
     if phase == NIGHT:
         frac = ((clock.hour - clock.sunset) % 24) / max(1.0, (clock.sunrise - clock.sunset) % 24)
-        sprite, c = MOON, color("white")
+        sprite, moon_colour = moon_sprite(moon or clock.moon(), south, scene.utf8)
+        c = color(moon_colour)
     else:
         frac = (clock.hour - clock.sunrise) / max(1e-6, clock.sunset - clock.sunrise)
         sprite, c = scene.glyphs.sun, color("orange" if phase in (DAWN, DUSK) else "gold")
@@ -128,7 +167,7 @@ def draw_sky(canvas: Canvas, scene: Scene, clock: Clock, weather: WeatherSystem,
         sy = h  # below the horizon: nowhere to be seen
 
     def behind_body(x: int, y: int) -> bool:
-        return sx <= x < sx + len(sprite[0]) and sy <= y < sy + len(sprite)
+        return sx - 1 <= x <= sx + len(sprite[0]) and sy - 1 <= y <= sy + len(sprite)  # and a margin
 
     # Stars: fixed spots (a hash of the position), a few of them twinkling.
     density = {NIGHT: 22, DUSK: 5, DAWN: 5}.get(phase, 0)

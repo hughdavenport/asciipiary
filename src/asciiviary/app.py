@@ -14,6 +14,7 @@ from .canvas import Canvas
 from .daylight import MIDDLES
 from .habitats import HABITATS, Habitat
 from .habitats import by_name as habitat_by_name
+from .moon import PHASES, Moon
 from .palette import NAMES, PALETTE, color
 from .scene import Scene
 from .sky import draw_glows, draw_sky, paint_sky, shade
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
 ESC = 27
 SPEEDS = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0]  # how fast the birds go
 # How fast the day goes, as multiples of real time: 144 is a ten-minute day, 720 a two-minute one.
+MOON_SHOWS = [*PHASES, "supermoon", "blue moon"]  # what o steps through, before going back to the real moon
 TIME_RATES = [1.0, 3.0, 10.0, 30.0, 60.0, 144.0, 288.0, 720.0]
 BIRD_KEYS = "1234567890"  # the current scene's birds, in the order its habitat lists them
 
@@ -36,6 +38,7 @@ CONTROLS = [
     ("w", "next weather (stays put)"),
     ("a", "random weather again"),
     ("t", "skip to the next time of day"),
+    ("o", "step through the moon's phases"),
     ("space", "clap! scare everyone off"),
     ("c", "chorus: everyone sings"),
     ("x", "clear the sky"),
@@ -84,6 +87,8 @@ class Aviary:
         self.screensaver = screensaver
         self.show_bar = True
         self.sky_colours = sky_colours
+        self.moon_override: int | None = None  # index into MOON_SHOWS, or None for the real moon
+        self.south = location is None or location[0] < 0  # which way round the moon is lit
         self.until_shuffle = screensaver or 0.0  # seconds until the screensaver moves on
         self.habitat = habitat_by_name(habitat) or HABITATS[0]
         self.world = World(
@@ -181,6 +186,9 @@ class Aviary:
             self.show_help = False
         elif ch == "k":
             self.sky_colours = not self.sky_colours
+        elif ch == "o":
+            i = -1 if self.moon_override is None else self.moon_override
+            self.moon_override = i + 1 if i + 1 < len(MOON_SHOWS) else None
         elif ch == "b":
             self.show_bar = not self.show_bar
         elif ch == "r":
@@ -190,6 +198,11 @@ class Aviary:
             world.utf8 = self.utf8
             world.set_scene(self._make_scene())
         return True
+
+    def moon(self) -> Moon:
+        if self.moon_override is not None:
+            return Moon.showing(MOON_SHOWS[self.moon_override])
+        return self.world.clock.moon()
 
     def available(self) -> list[Species]:
         """The scene's birds that are about at this time of day, in the order of the 1-9,0 keys."""
@@ -233,7 +246,7 @@ class Aviary:
         world.weather.draw_back(canvas, t)  # clouds, behind the land
         scene.draw_animated(canvas, t)  # water
         shade(canvas, world.clock.phase)  # the light changes the land, not the sky
-        draw_sky(canvas, scene, world.clock, world.weather, t)
+        draw_sky(canvas, scene, world.clock, world.weather, t, moon=self.moon(), south=self.south)
         draw_glows(canvas, scene, world.clock.phase, t)
         if self.sky_colours:
             paint_sky(canvas, scene, world.clock, world.weather)
@@ -257,6 +270,7 @@ class Aviary:
             "asciiviary",
             self.habitat.name,
             self.world.clock.label(self.utf8),
+            *([self.moon().name] if self.world.clock.phase == "night" else []),
             weather.label(),
             f"{n} bird{'' if n == 1 else 's'}",
         ]

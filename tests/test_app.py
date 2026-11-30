@@ -465,3 +465,33 @@ def test_status_shows_how_fast_time_runs() -> None:
     app.handle_key(ord("u"))
     assert "×3" in app.render()[1]
     assert "x" not in make(time="clock").world.clock.label()
+
+
+def test_o_steps_through_the_moons_phases_then_back_to_the_real_one() -> None:
+    from asciiviary.moon import PHASES
+
+    app = make(time="night")
+    names = []
+    for _ in range(len(PHASES) + 2):
+        app.handle_key(ord("o"))
+        names.append(app.moon().name)
+    assert names[0] == "new moon"
+    assert "full moon" in names and "supermoon" in names and "blue moon" in names
+    app.handle_key(ord("o"))
+    assert app.moon_override is None  # back to the real moon
+
+
+def test_the_status_bar_names_the_moon_at_night_only() -> None:
+    night = make(time="night")
+    for _ in range(5):
+        night.handle_key(ord("o"))
+    assert "full moon" in night.render()[1]
+    day = make(time="day")
+    day.handle_key(ord("o"))
+    assert "moon" not in day.render()[1]
+
+
+def test_the_moon_faces_the_right_way_for_the_hemisphere() -> None:
+    assert make().south  # no location: an NZ sky
+    assert make(location=(-41.3, 174.8)).south
+    assert not make(location=(51.48, 0.0)).south

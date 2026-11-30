@@ -6,8 +6,9 @@ With one, they follow today's real sunrise and sunset there (see solar.py).
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 
+from .moon import Moon, moon_at
 from .solar import sun_times
 from .species import DAWN, DAY, DUSK, NIGHT
 
@@ -56,6 +57,7 @@ class Clock:
     location: tuple[float, float] | None = None  # (lat, lon): follow real sunrise and sunset there
     starts: Starts = field(default_factory=lambda: list(STARTS))
     _sun_day: date | None = field(default=None, repr=False)
+    days_on: int = 0  # whole days the cycle has run past today (so the moon moves on)
 
     @classmethod
     def from_option(
@@ -113,7 +115,9 @@ class Clock:
 
     def update(self, dt: float) -> None:
         if self.mode == "cycle":
-            self.hour = (self.hour + 24 * dt / self.day_length) % 24
+            hour = self.hour + 24 * dt / self.day_length
+            self.days_on += int(hour // 24)
+            self.hour = hour % 24
         elif self.mode == "clock":
             now = self.now()
             self.hour = now.hour + now.minute / 60 + now.second / 3600
@@ -128,6 +132,14 @@ class Clock:
             self._sun_day = now.date()
             rise, set_ = sun_times(now.date(), *self.location, utc_offset=_utc_offset(now))
             self.starts = starts_for(rise, set_)
+
+    def moon(self) -> Moon:
+        """The moon now: tonight's real one, or, in the cycle, today's moved on a day a day."""
+        now = self.now()
+        if self.mode == "clock":
+            return moon_at(now)
+        day = now.date() + timedelta(days=self.days_on)
+        return moon_at(datetime.combine(day, time(0), tzinfo=now.tzinfo) + timedelta(hours=self.hour))
 
     def skip(self) -> None:
         """Jump to the start of the next part of the day (or its middle, if fixed).

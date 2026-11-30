@@ -133,3 +133,27 @@ def test_speeding_up_real_time_carries_on_from_now() -> None:
     assert clock.mode == "cycle" and clock.hour == pytest.approx(15.5)
     clock.update(600.0)  # ten real minutes, thirty clock minutes
     assert clock.hour == pytest.approx(16.0)
+
+
+def test_the_moon_follows_the_date_and_the_cycle_moves_it_on_a_day_a_day() -> None:
+    from datetime import timedelta, timezone
+
+    nz = timezone(timedelta(hours=13))
+    clock = Clock(
+        mode="cycle", hour=23.0, day_length=240.0, now=lambda: datetime(2025, 11, 5, 23, 0, tzinfo=nz)
+    )
+    first = clock.moon()
+    assert first.phase == "full"
+    for _ in range(7 * 240):  # a week of ten-second-hours... seven whole days
+        clock.update(1.0)
+    later = clock.moon()
+    assert later.age == pytest.approx((first.age + 7) % 29.530588853, abs=0.05)
+    assert later.phase == "last quarter"
+
+
+def test_real_time_shows_tonights_moon() -> None:
+    from datetime import UTC
+
+    clock = Clock(mode="clock", now=lambda: datetime(2026, 5, 31, 9, 0, tzinfo=UTC))
+    clock.update(0.0)
+    assert clock.moon().blue

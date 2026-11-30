@@ -2,6 +2,7 @@ import random
 
 from asciiviary.canvas import Canvas
 from asciiviary.daylight import Clock
+from asciiviary.moon import Moon
 from asciiviary.palette import color
 from asciiviary.scene import Scene
 from asciiviary.sky import draw_sky, shade
@@ -13,7 +14,7 @@ def sky_at(hour: float, weather: str = "clear") -> Canvas:
     ws = WeatherSystem(scene, random.Random(1), fixed=weather)
     c = Canvas(100, 30)
     c.blit(scene.background)
-    draw_sky(c, scene, Clock(mode="fixed", hour=hour), ws, t=0.0)
+    draw_sky(c, scene, Clock(mode="fixed", hour=hour), ws, t=0.0, moon=Moon.showing("full"))
     return c
 
 
@@ -35,7 +36,7 @@ def test_no_sun_at_night_but_a_moon_and_stars() -> None:
     night = sky_at(23.0)
     text = "\n".join(night.row(y) for y in range(night.height))
     assert find(night, "-- O --") is None
-    assert "(" in text  # the moon
+    assert "O" in text  # the moon
     assert text.count("*") + text.count(".") + text.count("+") > 10
 
 
@@ -71,16 +72,53 @@ def test_dusk_gives_snow_an_alpenglow() -> None:
     assert c.color_at(0, 0) == color("pink")
 
 
+def moon_cells(c: Canvas) -> list[tuple[int, int]]:
+    return [(x, y) for y in range(c.height) for x in range(c.width) if c.chars[y][x] == "O"]
+
+
 def test_stars_never_shine_through_the_moon() -> None:
     for hour in (21.0, 23.0, 1.0, 3.0):
         c = sky_at(hour)
-        for y in range(c.height):
-            row = c.row(y)
-            x = row.find("(  (")
-            if x >= 0:
-                break
-        else:
-            raise AssertionError(f"no moon at {hour}")
+        cells = moon_cells(c)
+        assert cells, hour
+        xs, ys = [x for x, _ in cells], [y for _, y in cells]
+        for y in range(min(ys) - 1, max(ys) + 2):
+            for x in range(min(xs) - 1, max(xs) + 2):
+                assert c.chars[y][x] not in ".*+", (hour, x, y)
+
+
+def night_sky(moon: Moon, south: bool = True) -> Canvas:
+    scene = Scene(100, 30, utf8=False, rng=random.Random(3))
+    c = Canvas(100, 30)
+    c.blit(scene.background)
+    ws = WeatherSystem(scene, random.Random(1), fixed="clear")
+    draw_sky(c, scene, Clock(mode="fixed", hour=23.0), ws, t=0.0, moon=moon, south=south)
+    return c
+
+
+def test_a_full_moon_is_a_whole_disc_and_a_new_moon_isnt_there() -> None:
+    assert len(moon_cells(night_sky(Moon.showing("full")))) == 17
+    assert not moon_cells(night_sky(Moon.showing("new")))
+
+
+def test_a_supermoon_looks_bigger() -> None:
+    assert len(moon_cells(night_sky(Moon.showing("supermoon")))) > 17
+
+
+def test_a_blue_moon_looks_blue() -> None:
+    c = night_sky(Moon.showing("blue moon"))
+    assert {c.color_at(x, y) for x, y in moon_cells(c)} == {color("moon blue")}
+
+
+def test_the_lit_side_depends_on_the_hemisphere() -> None:
+    def lit_side(south: bool) -> float:
+        full = moon_cells(night_sky(Moon.showing("full"), south))
+        crescent = moon_cells(night_sky(Moon.showing("waxing crescent"), south))
+        centre = sum(x for x, _ in full) / len(full)
+        return sum(x for x, _ in crescent) / len(crescent) - centre
+
+    assert lit_side(south=True) < 0  # waxing: lit on the left down under
+    assert lit_side(south=False) > 0  # and on the right up north
 
 
 def test_the_suns_arc_follows_real_sunrise_and_sunset() -> None:
@@ -165,3 +203,9 @@ def test_the_sun_rises_from_behind_the_hills() -> None:
     assert early is not None and noon is not None
     assert early > noon  # lower in the morning
     assert noon <= 3  # high at midday
+
+
+def test_a_crescent_has_a_curve_to_it() -> None:
+    crescent = moon_cells(night_sky(Moon.showing("waxing crescent")))
+    assert len(crescent) >= 3
+    assert len({y for _, y in crescent}) >= 3  # spans the moon's height, like a sliver

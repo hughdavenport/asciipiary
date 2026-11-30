@@ -45,6 +45,7 @@ PALETTE: dict[str, tuple[int, bool, int]] = {
     "sky grey": (0, False, 239),
     "sky storm": (0, False, 237),
     "sky flash": (7, False, 231),
+    "moon blue": (6, True, 153),
 }
 
 NAMES = list(PALETTE)

@@ -32,6 +32,12 @@ richer colours; 8-colour ones still work.
   night creatures come out: ruru, kiwi, kākāpō, kororā, tītī, matuku-hūrepo,
   pekapeka (bats), and glow-worms under the ferns. Night creatures won't come
   out in daylight, nor day birds at night. Dawn brings a chorus.
+- **The moon** waxes and wanes through its phases, worked out from the date
+  (`moon.py`, no network): tonight's real moon with `--time clock` or
+  `--live`, and a day's worth further on with each day of the fast cycle. Full
+  moons near perigee are drawn bigger (supermoons); the second full moon in a
+  month is a blue moon. The lit side is the right way round for the
+  hemisphere (from `--location`; southern if none). `o` steps through them.
 - **Birds react to each other**: a harrier or falcon overhead sends timid
   birds scrambling; a bossy bird (tui, kākā, kea, black-backed gull...) landing
   in a tree chases smaller species off it; flocks arrive and leave together.
@@ -69,6 +75,7 @@ Nothing touches the network unless you ask for live weather.
 | `w`           | next weather (and keep it)                   |
 | `a`           | weather goes back to changing by itself      |
 | `t`           | skip to dawn / day / dusk / night            |
+| `o`           | step through the moon's phases               |
 | `space`       | clap: everyone scatters                      |
 | `c`           | chorus: every perched bird sings             |
 | `x`           | clear the sky                                |
