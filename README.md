@@ -4,6 +4,12 @@ asciiquarium, but birds. A little New Zealand nature scene for your
 terminal. Birds fly in, perch, call out, and leave; the weather changes;
 the day turns to night and the night creatures come out.
 
+Quick start:
+
+```
+uv tool install git+https://github.com/hughdavenport/asciiviary && asciiviary
+```
+
 It's all animated: wings flap, birds hop between perches and call to each
 other, clouds drift, water ripples, stars twinkle, and the sun and moon arc
 across the sky.
