@@ -42,23 +42,30 @@ NIGHT_SHADE = {
     "purple": "night blue",
 }
 TWILIGHT_SHADE = {
-    "white": "pink",  # alpenglow on the snow
     "leaf": "green",
     "cyan": "navy",
     "blue": "navy",
     "sand": "buff",
 }
+ALPENGLOW = {"white": "pink"}  # the low sun on the snow, at dawn and dusk
 
 
-def shade(canvas: Canvas, phase: str) -> None:
-    """Recolour what's on the canvas for the light at this time of day."""
-    table = NIGHT_SHADE if phase == NIGHT else TWILIGHT_SHADE if phase in (DAWN, DUSK) else None
-    if table is None:
+def shade(canvas: Canvas, phase: str, sunlit: bool = True) -> None:
+    """Recolour what's on the canvas for the light at this time of day.
+
+    `sunlit` is whether the sun's out (not overcast): only then does the snow catch the dawn and dusk.
+    """
+    if phase == NIGHT:
+        table = NIGHT_SHADE
+    elif phase in (DAWN, DUSK):
+        table = TWILIGHT_SHADE | ALPENGLOW if sunlit else TWILIGHT_SHADE
+    else:
         return
     lookup = {color(a): color(b) for a, b in table.items()}
-    for row in canvas.colors:
-        for x, c in enumerate(row):
-            row[x] = lookup.get(c, c)
+    for grid in (canvas.colors, canvas.bgs):
+        for row in grid:
+            for x, c in enumerate(row):
+                row[x] = lookup.get(c, c)
 
 
 def sky_colour(phase: str, weather: WeatherSystem, height: float) -> str:

@@ -8,6 +8,7 @@ from asciiviary.moon import PHASES, Moon
 from asciiviary.palette import color
 from asciiviary.scene import Scene
 from asciiviary.sky import draw_sky, shade
+from asciiviary.species import NIGHT
 from asciiviary.weather import WeatherSystem
 
 
@@ -373,3 +374,19 @@ def test_a_half_moon_looks_half_lit() -> None:
     for phase in ("first quarter", "last quarter"):
         lit = len(moon_cells(night_sky(Moon.showing(phase))))
         assert 6 <= lit <= 9, (phase, lit)  # about half of the 17-cell disc
+
+
+def test_night_shades_backgrounds_too() -> None:
+    # A cloud drifting in front of a mountain keeps the rock behind it, so that rock darkens with the rest.
+    canvas = Canvas(1, 1)
+    canvas.put_bg(0, 0, color("green"))
+    shade(canvas, NIGHT)
+    assert canvas.bg_at(0, 0) == color("night green")
+
+
+def test_no_alpenglow_under_cloud() -> None:
+    # The pink on the snow at dawn and dusk is the low sun on it; overcast, there's none.
+    canvas = Canvas(1, 1)
+    canvas.put(0, 0, "█", color("white"))
+    shade(canvas, "dusk", sunlit=False)
+    assert canvas.color_at(0, 0) == color("white")

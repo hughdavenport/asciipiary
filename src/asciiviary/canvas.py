@@ -16,8 +16,14 @@ class Canvas:
         self.bgs = [[0] * width for _ in range(height)]  # 0 is the terminal's own background
 
     def put(self, x: int, y: int, ch: str, color: int = 0) -> None:
-        """Set one cell. Anything off the edge is silently dropped."""
+        """Set one cell. Anything off the edge is silently dropped.
+
+        Drawing over a solid block ("█") keeps the block's colour as the background, so a
+        snowflake or bird in front of a mountain has rock round it rather than a hole.
+        """
         if 0 <= x < self.width and 0 <= y < self.height:
+            if self.chars[y][x] == "█" and ch != "█" and not self.bgs[y][x]:
+                self.bgs[y][x] = self.colors[y][x]
             self.chars[y][x] = ch
             self.colors[y][x] = color
 

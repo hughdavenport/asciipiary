@@ -248,7 +248,7 @@ class Aviary:
         canvas.blit(scene.background)
         world.weather.draw_back(canvas, t)  # clouds, behind the land
         scene.draw_animated(canvas, t)  # water
-        shade(canvas, world.clock.phase)  # the light changes the land, not the sky
+        shade(canvas, world.clock.phase, world.weather.current.sun)  # the light changes the land, not the sky
         if self.sky_colours:
             paint_sky(canvas, scene, world.clock, world.weather)  # first, so the moon's dark side covers it
         draw_sky(

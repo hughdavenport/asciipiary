@@ -4,6 +4,7 @@ import pytest
 
 from asciiviary.app import Aviary
 from asciiviary.habitats import HABITATS
+from asciiviary.palette import color
 from asciiviary.world import PERCHED
 
 from .conftest import make_species, run
@@ -596,3 +597,15 @@ def test_a_new_scene_starts_with_none_of_the_old_scenes_birds() -> None:
         else:
             app.tick(61.0)
         assert not app.world.birds, change  # no kiwi wandering through the next scene
+
+
+def test_snow_only_glows_pink_at_dusk_when_the_sun_is_out() -> None:
+    def pink(weather: str) -> int:
+        app = Aviary(
+            100, 30, seed=3, utf8=True, autospawn=False, habitat="alpine", weather=weather, time="dusk"
+        )
+        canvas, _ = app.render()
+        return sum(row.count(color("pink")) for row in canvas.colors)
+
+    assert pink("clear") > 0
+    assert pink("storm") == 0

@@ -73,3 +73,18 @@ def test_cells_have_a_background_colour_too() -> None:
     copy = Canvas(3, 1)
     copy.blit(c)
     assert copy.bg_at(1, 0) == 7
+
+
+def test_drawing_over_a_solid_block_keeps_its_colour_behind() -> None:
+    # A snowflake or bird in front of a mountain shows the rock round it, not a hole to the terminal.
+    c = Canvas(3, 1)
+    c.put(0, 0, "█", color=7)
+    c.put(1, 0, "█", color=7)
+    c.put_bg(1, 0, 3)
+    c.put(0, 0, "*", color=2)
+    c.put(1, 0, "*", color=2)
+    c.put(2, 0, "*", color=2)
+    assert c.row(0) == "***"
+    assert c.bg_at(0, 0) == 7
+    assert c.bg_at(1, 0) == 3  # a background already set is left alone
+    assert c.bg_at(2, 0) == 0
