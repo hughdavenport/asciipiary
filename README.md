@@ -4,6 +4,10 @@ asciiquarium, but birds. A little New Zealand nature scene for your
 terminal. Birds fly in, perch, call out, and leave; the weather changes;
 the day turns to night and the night creatures come out.
 
+![A sunny morning in the meadow: mallards, kererū and a tūī flying in, with the list of who's about in the corner](docs/screenshot-day.png)
+
+![Night in the bush (with --utf8): stars, the last-quarter moon, a ruru, a kiwi, a booming kākāpō, and glow-worms under the ferns](docs/screenshot-night.png)
+
 ## Install
 
 ```
