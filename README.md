@@ -4,20 +4,31 @@ asciiquarium, but birds. A little New Zealand nature scene for your
 terminal. Birds fly in, perch, call out, and leave; the weather changes;
 the day turns to night and the night creatures come out.
 
+## Install
+
 ```
-uv run asciiviary                    # plain ASCII
-uv run asciiviary --utf8             # Unicode scenery and birds (♪ calls, ♣ trees, ▁▂▃ hills)
-uv run asciiviary --scene coast --weather storm --time night
-uv run asciiviary --help             # all the options
+uv tool install git+https://github.com/hughdavenport/asciiviary
+# or: pipx install git+https://github.com/hughdavenport/asciiviary
 ```
 
-Pure stdlib (`curses`); no runtime dependencies. 256-colour terminals get
-richer colours; 8-colour ones still work.
+Needs Python 3.11 or newer and a terminal with curses (Linux, macOS, or WSL
+on Windows). Pure standard library: no other dependencies. 256-colour
+terminals get richer colours; 8-colour ones still work.
+
+```
+asciiviary                           # plain ASCII
+asciiviary --utf8                    # Unicode scenery and birds (♪ calls, ♣ trees, ▁▂▃ hills)
+asciiviary --scene coast --weather storm --time night
+asciiviary --screensaver             # leave it running
+asciiviary --help                    # all the options
+```
+
+From a clone, `uv run asciiviary` does the same.
 
 ## What's going on
 
 - **Five scenes**: meadow, coast, bush, wetland, alpine, each with its own
-  birds (30 species in all, by their Māori and English names) and its own likely weather. Small terminals get a
+  birds (35 species in all, by their Māori and English names) and its own likely weather. Small terminals get a
   compact version of each scene.
 - **Weather**: clear, cloudy, windy, rain, storm, snow, fog. By default it
   wanders between neighbouring kinds every few minutes; `--weather rain`
@@ -109,10 +120,15 @@ Everything lives in `src/asciiviary/`. The parts you're most likely to touch:
 | `events.py`   | **how birds react to each other**: plain functions in two lists.            |
 | `scene.py`    | landscape pieces (hills, trees, sea, rocks...) and the glyphs they use.     |
 | `sky.py`      | sun, moon, stars, and how colours shade through the day.                    |
-| `daylight.py` | the clock.                                                                   |
+| `daylight.py` | the clock: a fast cycle, real time, or a fixed time of day.                  |
+| `solar.py`    | sunrise and sunset for a location, worked out locally.                       |
+| `moon.py`     | the moon's phase, supermoons and blue moons, worked out locally.             |
+| `live.py`     | live weather from Open-Meteo (only with `--weather live` / `--live`).        |
 | `palette.py`  | named colours (8- and 256-colour) and the paint-mask letters.               |
 | `world.py`    | bird state machine (arriving → perched → leaving), spawning, calls.          |
 | `app.py`      | keys, help box, status line, the curses loop.                                |
+| `canvas.py`   | the character grid everything draws into (no curses, so it's testable).      |
+| `sprites.py`  | mirroring sprites to face left.                                              |
 
 ### A new bird
 
@@ -176,4 +192,9 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy
 
 Drawing goes to an in-memory `Canvas`, so nearly everything is testable
 without a terminal. `tests/test_e2e.py` runs the real program under a
-pseudo-terminal, with a memory cap and timeouts.
+pseudo-terminal, with a clean environment, a memory cap and timeouts. The
+tests never touch the network.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

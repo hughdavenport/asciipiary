@@ -116,9 +116,9 @@ class Aviary:
         return SPEEDS[self.speed_index]
 
     def _make_scene(self) -> Scene:
-        # The same seed always lays out the same scene for a given size, so
-        # switching charsets keeps every perch where it was.
-        # The bottom row is the status bar. Hidden, the ground fills it instead, so the scene never moves.
+        # The same seed always lays out the same scene for a given size, so switching
+        # charsets keeps every perch where it was. The bottom row is the status bar; when
+        # it's hidden the ground carries on into it, so the scene doesn't move.
         rows = max(1, self.height - 1)
         rng = random.Random(f"{self.seed}-{self.habitat.name}")
         return Scene(self.width, rows, utf8=self.utf8, rng=rng, habitat=self.habitat)

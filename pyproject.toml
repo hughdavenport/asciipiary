@@ -1,13 +1,32 @@
 [project]
 name = "asciiviary"
-version = "0.1.0"
-description = "An ASCII aviary for your terminal: birds fly in, perch, sing, and scatter."
+version = "1.0.0"
+description = "A New Zealand bird scene for your terminal: birds fly in, perch, sing, and scatter, through weather, day and night."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
-    { name = "Hugh Davenport", email = "hugh@sharesies.co.nz" }
+    { name = "Hugh Davenport", email = "hugh@davenport.net.nz" }
 ]
-requires-python = "==3.13.9"
+keywords = ["ascii", "terminal", "curses", "birds", "screensaver", "new zealand", "asciiquarium"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console :: Curses",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: POSIX",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Games/Entertainment",
+    "Topic :: Desktop Environment :: Screen Savers",
+]
+# A tool people install, so any Python it actually runs on (tested on 3.11-3.13), not one exact release.
+requires-python = ">=3.11"
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/hughdavenport/asciiviary"
+Source = "https://github.com/hughdavenport/asciiviary"
+Issues = "https://github.com/hughdavenport/asciiviary/issues"
 
 [project.scripts]
 asciiviary = "asciiviary.__main__:main"
@@ -27,7 +46,7 @@ build-backend = "uv_build"
 
 [tool.ruff]
 line-length = 111
-target-version = "py313"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

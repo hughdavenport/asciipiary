@@ -29,9 +29,17 @@ the layout and hacking guide.
 - Bird keys are 1-9,0 for the current habitat's `birds`, in order. Letters are controls.
 - `World` defaults to clear weather and daytime so tests are predictable; the app defaults to random
   weather and the fast cycle.
+- Released as a tool, so `requires-python = ">=3.11"` (not an exact pin); keep it working on 3.11-3.13:
+  `for v in 3.11 3.12 3.13; do uv run --isolated --python $v pytest -q; done`.
+- Nothing touches the network except `live.py`, and only when asked (`--weather live` / `--live`). It talks
+  to one fixed HTTPS host, refuses redirects, caps responses, and trusts only two type-checked fields.
+  Tests never touch the network.
+- Sunsets can be past 24 (`solar.sun_times`): compare times of day round the clock, never as plain numbers.
+- Counts of birds ("N birds", the `l` list) are of birds on screen (`World.about`).
 - TDD: write the test, watch it fail for the right reason, then implement. `uv run pytest`, `ruff`, `mypy`
   (strict) must be clean.
-- `tests/test_e2e.py` spawns the real app in a pty: keep its timeouts and `RLIMIT_AS` cap.
+- `tests/test_e2e.py` spawns the real app in a pty: keep its clean environment, `RLIMIT_AS` cap (set
+  inside the child, never via `preexec_fn`), and condition-based waits rather than fixed sleeps.
 - To eyeball a frame without a terminal: build `Scene` + `World`, `update()` a few seconds, `draw()` into a
   `Canvas`, and print `canvas.row(y)` for each row. Or drive the real app with the e2e `Terminal` helper
   (`PYTHONPATH=.` so `tests` imports).
