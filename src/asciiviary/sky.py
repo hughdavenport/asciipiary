@@ -10,7 +10,7 @@ from .canvas import Canvas
 from .daylight import Clock
 from .moon import Moon
 from .palette import color
-from .scene import Scene
+from .scene import RIDGE_GLYPHS, Scene
 from .species import DAWN, DUSK, NIGHT
 from .weather import WeatherSystem
 
@@ -90,7 +90,9 @@ def paint_sky(canvas: Canvas, scene: Scene, clock: Clock, weather: WeatherSystem
     for x in range(min(canvas.width, len(scene.skyline))):
         top = scene.skyline[x]
         # The ridge's own row too: its blocks and slashes only fill part of the cell, with sky above.
-        bottom = top + 1 if top < scene.ground_y else top
+        # Not where something stands in front of the hill there, like a pole: that keeps the land.
+        ridge = top < scene.ground_y and scene.background.chars[top][x] in RIDGE_GLYPHS
+        bottom = top + 1 if ridge else top
         for y in range(min(bottom, canvas.height)):
             # Measured from the horizon, not this column's hilltop, so the bands are level.
             canvas.put_bg(x, y, color(sky_colour(phase, weather, y / max(1, scene.horizon_y))))

@@ -6,7 +6,7 @@ from asciiviary.canvas import Canvas
 from asciiviary.daylight import Clock
 from asciiviary.moon import PHASES, Moon
 from asciiviary.palette import color
-from asciiviary.scene import Scene
+from asciiviary.scene import RIDGE_GLYPHS, Scene
 from asciiviary.sky import draw_sky, shade
 from asciiviary.species import NIGHT
 from asciiviary.weather import WeatherSystem
@@ -344,7 +344,9 @@ def test_the_sky_reaches_down_behind_the_ridge() -> None:
     scene = Scene(100, 30, utf8=True, rng=random.Random(3))
     c = Canvas(100, 30)
     paint_sky(c, scene, Clock(mode="fixed", hour=12.0), WeatherSystem(scene, random.Random(1), fixed="clear"))
-    assert all(c.bg_at(x, scene.skyline[x]) != 0 for x in range(100))  # the ridge cell has sky above its block
+    ridge = [x for x in range(100) if scene.background.chars[scene.skyline[x]][x] in RIDGE_GLYPHS]
+    assert len(ridge) > 50  # mostly bare hilltop, with a few poles and trees in front
+    assert all(c.bg_at(x, scene.skyline[x]) != 0 for x in ridge)  # the ridge cell has sky above its block
     assert all(c.bg_at(x, scene.skyline[x] + 1) == 0 for x in range(100))  # below that, land
 
 
@@ -390,3 +392,20 @@ def test_no_alpenglow_under_cloud() -> None:
     canvas.put(0, 0, "█", color("white"))
     shade(canvas, "dusk", sunlit=False)
     assert canvas.color_at(0, 0) == color("white")
+
+
+def test_a_pole_through_the_ridge_keeps_the_hill_round_it() -> None:
+    # Sky goes behind the ridge's own partial block, but a pole standing there is in front of the hill.
+    from asciiviary.sky import paint_sky
+
+    for utf8 in (True, False):
+        scene = Scene(100, 30, utf8=utf8, rng=random.Random(3))
+        x = 50
+        scene.background.put(x, scene.skyline[x], scene.glyphs.pole, color("brown"))
+        c = Canvas(100, 30)
+        c.blit(scene.background)
+        paint_sky(
+            c, scene, Clock(mode="fixed", hour=12.0), WeatherSystem(scene, random.Random(1), fixed="clear")
+        )
+        assert c.bg_at(x, scene.skyline[x]) == 0
+        assert c.bg_at(x, scene.skyline[x] - 1) != 0
