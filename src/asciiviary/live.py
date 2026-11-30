@@ -3,6 +3,7 @@
 Only used when asked for (--weather live, or --live). What leaves the
 machine: the location, rounded to two decimal places (about a kilometre),
 in an HTTPS request to one fixed host, every 15 minutes. Nothing else.
+Redirects are refused, so it can't be sent on anywhere else.
 
 Fetching happens on a background thread so a slow network never stalls the
 animation. Responses are size-capped and read defensively: only two numeric
@@ -58,10 +59,21 @@ def read_capped(stream: IO[bytes], limit: int = MAX_BYTES) -> bytes:
     return data
 
 
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects, so the location only ever goes to API's host, over HTTPS."""
+
+    def redirect_request(self, *args: object, **kwargs: object) -> None:
+        return None  # urllib then raises HTTPError for the 30x
+
+
+def opener() -> urllib.request.OpenerDirector:
+    context = ssl.create_default_context()  # verifies certificates and hostnames
+    return urllib.request.build_opener(_NoRedirects(), urllib.request.HTTPSHandler(context=context))
+
+
 def fetch(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-    context = ssl.create_default_context()  # verifies certificates and hostnames
-    with urllib.request.urlopen(request, timeout=TIMEOUT, context=context) as response:  # noqa: S310 (fixed https host)
+    with opener().open(request, timeout=TIMEOUT) as response:
         if response.status != 200:
             raise OSError(f"HTTP {response.status}")
         return read_capped(response)

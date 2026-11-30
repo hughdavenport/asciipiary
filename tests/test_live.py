@@ -164,3 +164,39 @@ def test_weather_says_when_live_readings_fail() -> None:
     live.poll_once()
     ws.update(0.1)
     assert ws.label().endswith("(offline)")
+
+
+def test_redirects_are_refused_so_the_location_only_goes_to_open_meteo() -> None:
+    import urllib.error
+    import urllib.request
+    import urllib.response
+    from email.message import Message
+
+    from asciiviary.live import opener
+
+    followed: list[str] = []
+
+    class FakeServer(urllib.request.BaseHandler):
+        """Stands in for the network: the API answers with a redirect elsewhere."""
+
+        handler_order = 100  # ahead of the real HTTPS handler
+
+        def https_open(self, req: urllib.request.Request) -> urllib.response.addinfourl:
+            headers = Message()
+            headers["Location"] = "http://example.invalid/?latitude=51.48"
+            response = urllib.response.addinfourl(io.BytesIO(b""), headers, req.full_url, code=302)
+            response.msg = "Found"
+            return response
+
+        def http_open(self, req: urllib.request.Request) -> urllib.response.addinfourl:
+            followed.append(req.full_url)
+            response = urllib.response.addinfourl(io.BytesIO(b"{}"), Message(), req.full_url, code=200)
+            response.msg = "OK"
+            return response
+
+    director = opener()
+    director.add_handler(FakeServer())
+    with pytest.raises(urllib.error.HTTPError) as error:
+        director.open(request_url(51.48, 0.0), timeout=1)
+    assert error.value.code == 302
+    assert not followed
