@@ -130,8 +130,7 @@ class Aviary:
     def next_scene(self) -> None:
         i = HABITATS.index(self.habitat)
         self.habitat = HABITATS[(i + 1) % len(HABITATS)]
-        for bird in self.world.birds:
-            bird.leave()  # their perches are gone with the old scene
+        self.world.clear()  # a new place: the old scene's birds don't come too
         self.world.set_scene(self._make_scene())
 
     def handle_key(self, key: int) -> bool:
@@ -232,8 +231,7 @@ class Aviary:
         """
         rng, world = self.rng, self.world
         self.habitat = rng.choice([h for h in HABITATS if h is not self.habitat] or HABITATS)
-        for bird in world.birds:
-            bird.leave()
+        world.clear()  # a new place: the old scene's birds don't come too
         world.set_scene(self._make_scene())
         if not world.weather.following:
             odds = self.habitat.weather or {"clear": 1.0}

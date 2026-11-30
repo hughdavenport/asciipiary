@@ -580,3 +580,19 @@ def test_the_sky_doesnt_paint_over_the_moons_dark_side() -> None:
     assert any(
         canvas.bg_at(x, y) == color("moon dark") for y in range(canvas.height) for x in range(canvas.width)
     )
+
+
+def test_a_new_scene_starts_with_none_of_the_old_scenes_birds() -> None:
+    for change in ("next scene", "screensaver"):
+        app = make(habitat="bush", time="night", screensaver=60.0 if change == "screensaver" else None)
+        app.world.spawn(
+            make_species(name="kiwi", flightless=True, perches_on=frozenset({"ground"}), speed=3.5)
+        )
+        app.world.spawn(make_species(name="ruru", stay=(100.0, 100.0)))
+        run(app.world, 15)
+        assert app.world.birds
+        if change == "next scene":
+            app.handle_key(ord("s"))
+        else:
+            app.tick(61.0)
+        assert not app.world.birds, change  # no kiwi wandering through the next scene
