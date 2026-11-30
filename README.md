@@ -10,11 +10,25 @@ across the sky.
 
 ![A day in the meadow, sped up: pink dawn, birds flying in to perch and call, a cloudy day, a black night with the moon and ruru, and dawn again](docs/demo.gif)
 
+It comes in two looks: plain ASCII, which works anywhere, and `--utf8`,
+with Unicode scenery and Māori names spelt with their macrons.
+
+### ASCII
+
 | | |
 | --- | --- |
 | ![Dawn in the meadow under cloud lit pink: sparrows, tūī, kererū, pīwakawaka, mallards and pekapeka, calling](docs/meadow-dawn.png) | ![A cloudy morning on the coast: tōrea on the beach, a kawau and a tākapu at sea, the sun over the waves](docs/coast-day.png) |
 | *Dawn in the meadow* | *Morning on the coast* |
 | ![Night in the bush: stars, the moon, ruru in the trees, a kākāpō and a kiwi, glow-worms under the ferns](docs/bush-night.png) | ![Snow in the alpine: kea, a pīhoihoi and a pīwauwau among the rocks, under jagged peaks, with a tarn](docs/alpine-snow.png) |
+| *Night in the bush* | *Snow in the alpine* |
+
+### UTF-8 (`--utf8`)
+
+| | |
+| --- | --- |
+| ![A clear morning in the meadow: the sun over rolling green hills, sparrows, starlings, a pīwakawaka and a tūī, mallards on the pond](docs/meadow-day-utf8.png) | ![A clear morning on the coast: tarāpunga and karoro squabbling overhead, tākapu and a kawau at sea, a tōrea on the shore](docs/coast-day-utf8.png) |
+| *Morning in the meadow* | *Morning on the coast* |
+| ![Night in the bush: stars and a last-quarter moon, ruru and pekapeka in the trees, kākāpō and a kiwi on the forest floor](docs/bush-night-utf8.png) | ![Snow in the alpine: snow-capped peaks, kea, a pīhoihoi and a pīwauwau by the tarn](docs/alpine-snow-utf8.png) |
 | *Night in the bush* | *Snow in the alpine* |
 
 ## Install
@@ -30,7 +44,7 @@ terminals get richer colours; 8-colour ones still work.
 
 ```
 asciiviary                           # plain ASCII
-asciiviary --utf8                    # Unicode scenery and birds (♪ calls, ♣ trees, ▁▂▃ hills)
+asciiviary --utf8                    # Unicode scenery and birds (♪ calls, ♣ trees, ▁▂▃ hills), names with macrons
 asciiviary --scene coast --weather storm --time night
 asciiviary --screensaver             # leave it running
 asciiviary --help                    # all the options
@@ -41,7 +55,8 @@ From a clone, `uv run asciiviary` does the same.
 ## What's going on
 
 - **Five scenes**: meadow, coast, bush, wetland, alpine, each with its own
-  birds (35 species in all, by their Māori and English names) and its own likely weather. Small terminals get a
+  birds (35 species in all, by their Māori and English names; macrons, as in
+  tūī and kererū, need `--utf8`, and plain ASCII writes tui and kereru) and its own likely weather. Small terminals get a
   compact version of each scene.
 - **Weather**: clear, cloudy, windy, rain, storm, snow, fog. By default it
   wanders between neighbouring kinds every few minutes; `--weather rain`
@@ -71,7 +86,8 @@ Calls float up from the birds as text (`~chirp~`, `*click*`, `*BOOM*`).
 ## Who lives where
 
 Each scene's birds by day and at night. At dawn and dusk you'll see both.
-Press `?` to see which are about right now, with their keys.
+Press `?` to see which are about right now, with their keys. Names are
+spelt here as `--utf8` shows them; in ASCII they lose their macrons.
 
 | scene | by day | at night |
 | --- | --- | --- |
