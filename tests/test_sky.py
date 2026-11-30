@@ -94,6 +94,7 @@ def night_sky(moon: Moon, south: bool = True) -> Canvas:
     c = Canvas(100, 30)
     c.blit(scene.background)
     ws = WeatherSystem(scene, random.Random(1), fixed="clear")
+    ws.clouds = []  # a cloudless sky, so nothing hides any of the moon
     draw_sky(c, scene, Clock(mode="fixed", hour=23.0), ws, t=0.0, moon=moon, south=south)
     return c
 
@@ -247,6 +248,7 @@ def test_you_call_this_a_moon_puts_a_star_in_the_crescent(phase: str, south: boo
     c = Canvas(100, 30)
     c.blit(scene.background)
     ws = WeatherSystem(scene, random.Random(1), fixed="clear")
+    ws.clouds = []  # a cloudless sky, so nothing hides any of the moon
     draw_sky(c, scene, Clock(mode="fixed", hour=23.0), ws, t=0.0, moon=moon, south=south, star_in_moon=True)
     lit = set(moon_cells(c))
     stars = [(x, y) for x, y in moon_box(c, moon, south) if c.chars[y][x] == "*"]
@@ -260,6 +262,7 @@ def test_no_star_in_a_full_moon_even_so() -> None:
     c = Canvas(100, 30)
     c.blit(scene.background)
     ws = WeatherSystem(scene, random.Random(1), fixed="clear")
+    ws.clouds = []  # a cloudless sky, so nothing hides any of the moon
     full = Moon.showing("full")
     draw_sky(c, scene, Clock(mode="fixed", hour=23.0), ws, t=0.0, moon=full, star_in_moon=True)
     assert all(c.chars[y][x] != "*" for x, y in moon_box(c, full, True))
@@ -283,6 +286,7 @@ def joke_sky(moon: Moon, south: bool = True) -> Canvas:
     c = Canvas(100, 30)
     c.blit(scene.background)
     ws = WeatherSystem(scene, random.Random(1), fixed="clear")
+    ws.clouds = []  # a cloudless sky, so nothing hides any of the moon
     draw_sky(c, scene, Clock(mode="fixed", hour=23.0), ws, t=0.0, moon=moon, south=south, star_in_moon=True)
     return c
 
@@ -305,3 +309,54 @@ def test_a_new_moon_in_the_joke_is_a_black_disc_with_a_star() -> None:
     box = moon_box(c, new, True)
     dark = [(x, y) for x, y in box if c.bg_at(x, y) == color("moon dark")]
     assert len(dark) == 17  # the whole disc
+
+
+def test_clouds_hide_the_sun_behind_them() -> None:
+    from asciiviary.weather import CLOUDS, Cloud
+
+    scene = Scene(100, 30, utf8=False, rng=random.Random(3))
+    clock = Clock(mode="fixed", hour=12.0)
+    ws = WeatherSystem(scene, random.Random(1), fixed="clear")
+    ws.clouds = []  # a cloudless sky, so nothing hides any of the moon
+    bare = Canvas(100, 30)
+    bare.blit(scene.background)
+    draw_sky(bare, scene, clock, ws, t=0.0)
+    sx = find(bare, "-- O --")
+    sy = next(y for y in range(30) if "-- O --" in bare.row(y))
+    assert sx is not None
+    ws.clouds = [Cloud(x=sx - 2, y=sy - 1, speed=0.0, shape=CLOUDS[0])]  # right over the sun
+    c = Canvas(100, 30)
+    c.blit(scene.background)
+    ws.draw_back(c, t=0.0)
+    draw_sky(c, scene, clock, ws, t=0.0)
+    for dy, line in enumerate(CLOUDS[0]):
+        ink = [i for i, ch in enumerate(line) if ch != " "]
+        for x in range(sx - 2 + ink[0], sx - 2 + ink[-1] + 1):
+            assert c.chars[sy - 1 + dy][x] in line, (x, sy - 1 + dy)  # only cloud, no sun poking through
+
+
+def test_the_sky_reaches_down_behind_the_ridge() -> None:
+    from asciiviary.sky import paint_sky
+
+    scene = Scene(100, 30, utf8=True, rng=random.Random(3))
+    c = Canvas(100, 30)
+    paint_sky(c, scene, Clock(mode="fixed", hour=12.0), WeatherSystem(scene, random.Random(1), fixed="clear"))
+    assert all(c.bg_at(x, scene.skyline[x]) != 0 for x in range(100))  # the ridge cell has sky above its block
+    assert all(c.bg_at(x, scene.skyline[x] + 1) == 0 for x in range(100))  # below that, land
+
+
+def test_sky_bands_are_level_across_the_hills() -> None:
+    from asciiviary.sky import paint_sky
+
+    scene = Scene(120, 30, utf8=False, rng=random.Random(3))
+    c = Canvas(120, 30)
+    paint_sky(c, scene, Clock(mode="fixed", hour=19.0), WeatherSystem(scene, random.Random(1), fixed="clear"))
+    for y in range(min(scene.skyline)):
+        assert len({c.bg_at(x, y) for x in range(120)}) == 1, y
+
+
+def test_only_a_full_moon_is_drawn_bigger() -> None:
+    from asciiviary.sky import MOON_DISC, moon_sprite
+
+    quarter = Moon(age=Moon.showing("last quarter").age, super=True)
+    assert len(moon_sprite(quarter, south=True, utf8=False)[0]) == len(MOON_DISC)

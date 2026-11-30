@@ -79,7 +79,7 @@ def plain(text: str) -> str:
 
 # A small perching bird. Masks: wings, then tail/back/eye/beak; head, then tail/back/belly/chest.
 SONG_FLY = [[" \\\\ ", "=(o>"], [" __ ", "=(o>"]]
-SONG_FLY_U = [[" ⌄⌄ ", "≈(•>"], [" ⁀⁀ ", "≈(•>"]]
+SONG_FLY_U = [[" ⌄⌄ ", "≈(•>"], [" ⌃⌃ ", "≈(•>"]]
 SONG_PERCH = [["  (o>", "\\(__)"], ["  (->", "\\(__)"]]
 SONG_PERCH_U = [["  (•>", "╲(__)"], ["  (‐>", "╲(__)"]]
 
@@ -89,7 +89,7 @@ SEABIRD_PERCH_U = [["  (•>", "≈(__)"], ["  (‐>", "≈(__)"]]
 
 # A parrot: hooked beak, sturdy body.
 PARROT_FLY = [["  \\\\\\  ", "==(##o)"], ["  ___  ", "==(##o)"]]
-PARROT_FLY_U = [["  ⌄⌄⌄  ", "≈≈(▓▓●)"], ["  ⁀⁀⁀  ", "≈≈(▓▓●)"]]
+PARROT_FLY_U = [["  ⌄⌄⌄  ", "≈≈(▓▓●)"], ["  ⌃⌃⌃  ", "≈≈(▓▓●)"]]
 PARROT_PERCH = [["  (o) ", "((##) ", "  ''  "], ["  (o\\ ", "((##) ", "  ''  "]]
 PARROT_PERCH_U = [["  (●) ", "((▓▓) ", "  ''  "], ["  (●╲ ", "((▓▓) ", "  ''  "]]
 
@@ -118,7 +118,7 @@ CATALOGUE: list[Species] = [
         english="fantail",
         color="dark",
         fly=[[" \\\\ ", "{(o>"], [" __ ", "{(o>"]],
-        fly_utf8=[[" ⌄⌄ ", "{(•>"], [" ⁀⁀ ", "{(•>"]],
+        fly_utf8=[[" ⌄⌄ ", "{(•>"], [" ⌃⌃ ", "{(•>"]],
         fly_paint=[" KK ", "wKwk"],
         perch=[["  (o>", "{(__)"], ["  (o>", "}(__)"]],
         perch_utf8=[["  (•>", "{(__)"], ["  (•>", "}(__)"]],
@@ -135,7 +135,7 @@ CATALOGUE: list[Species] = [
         maori="tūī",
         color="navy",
         fly=[["  \\\\ ", "=((o>", "   * "], ["  __ ", "=((o>", "   * "]],
-        fly_utf8=[["  ⌄⌄ ", "≈((●>", "   ✻ "], ["  ⁀⁀ ", "≈((●>", "   ✻ "]],
+        fly_utf8=[["  ⌄⌄ ", "≈((●>", "   ✻ "], ["  ⌃⌃ ", "≈((●>", "   ✻ "]],
         fly_paint=["  BB ", "NNwBK", "   w "],
         perch=[["((o>", "  * "], ["((o<", "  * "]],
         perch_utf8=[["((●>", "  ✻ "], ["((●<", "  ✻ "]],
@@ -154,7 +154,7 @@ CATALOGUE: list[Species] = [
         english="NZ pigeon",
         color="leaf",
         fly=[["  \\\\\\  ", "==(##o>"], ["  ___  ", "==(##o>"]],
-        fly_utf8=[["  ⌄⌄⌄  ", "≈≈(██●>"], ["  ⁀⁀⁀  ", "≈≈(██●>"]],
+        fly_utf8=[["  ⌄⌄⌄  ", "≈≈(██●>"], ["  ⌃⌃⌃  ", "≈≈(██●>"]],
         fly_paint=["  GGG  ", "zzGwwGr"],
         perch=[["  (o>", "((##)"], ["  (->", "((##)"]],
         perch_utf8=[["  (●>", "((██)"], ["  (‐>", "((██)"]],
@@ -172,7 +172,7 @@ CATALOGUE: list[Species] = [
         english="mallard",
         color="grey",
         fly=[["  \\\\  ", "~~(.)>", "  //  "], ["      ", "~~(.)>", "      "]],
-        fly_utf8=[["  ⌄⌄  ", "≈≈(•)>", "  ⁀⁀  "], ["      ", "≈≈(•)>", "      "]],
+        fly_utf8=[["  ⌄⌄  ", "≈≈(•)>", "  ⌃⌃  "], ["      ", "≈≈(•)>", "      "]],
         fly_paint=["  kk  ", "kkGKGy", "  kk  "],
         perch=[["__(.)>", "\\___) "], ["__(.)=", "\\___) "]],
         perch_utf8=[["__(•)>", "╲___) "], ["__(•)=", "╲___) "]],
@@ -189,7 +189,7 @@ CATALOGUE: list[Species] = [
         english="starling",
         color="purple",
         fly=[["\\/"], ["~~"]],
-        fly_utf8=[["⌄⌄"], ["⁀⁀"]],
+        fly_utf8=[["⌄⌄"], ["⌃⌃"]],
         perch=[["o>"], ["o<"]],
         perch_utf8=[["●>"], ["●<"]],
         perch_paint=["py"],
@@ -224,7 +224,7 @@ CATALOGUE: list[Species] = [
         english="kingfisher",
         color="cyan",
         fly=[["  \\\\  ", "==(o=="], ["  __  ", "==(o=="]],
-        fly_utf8=[["  ⌄⌄  ", "≈≈(●══"], ["  ⁀⁀  ", "≈≈(●══"]],
+        fly_utf8=[["  ⌄⌄  ", "≈≈(●══"], ["  ⌃⌃  ", "≈≈(●══"]],
         fly_paint=["  cc  ", "cccbKK"],
         perch=[["  (o==", "\\(##) "], ["  (-==", "\\(##) "]],
         perch_utf8=[["  (●══", "╲(▓▓) "], ["  (‐══", "╲(▓▓) "]],
@@ -316,7 +316,7 @@ CATALOGUE: list[Species] = [
         english="oystercatcher",
         color="dark",
         fly=[["  \\\\  ", "==(o--"], ["  __  ", "==(o--"]],
-        fly_utf8=[["  ⌄⌄  ", "≈≈(●──"], ["  ⁀⁀  ", "≈≈(●──"]],
+        fly_utf8=[["  ⌄⌄  ", "≈≈(●──"], ["  ⌃⌃  ", "≈≈(●──"]],
         fly_paint=["  wK  ", "KKKroo"],
         perch=[["  (o--", "<(__) ", "  ^^  "], ["  (o-_", "<(__) ", "  ^^  "]],
         perch_utf8=[["  (●──", "<(__) ", "  ʌʌ  "], ["  (●─_", "<(__) ", "  ʌʌ  "]],
@@ -334,7 +334,7 @@ CATALOGUE: list[Species] = [
         english="shag",
         color="dark",
         fly=[["  \\\\  ", "==(o> "], ["  __  ", "==(o> "]],
-        fly_utf8=[["  ⌄⌄  ", "≈≈(●> "], ["  ⁀⁀  ", "≈≈(●> "]],
+        fly_utf8=[["  ⌄⌄  ", "≈≈(●> "], ["  ⌃⌃  ", "≈≈(●> "]],
         fly_paint=["  KK  ", "KKKwk "],
         # The second pose is a shag holding its wings out to dry.
         perch=[["   (o> ", "   (#) ", "    ^  "], ["\\_ (o> ", "  \\(#)/", "    ^  "]],
@@ -480,7 +480,7 @@ CATALOGUE: list[Species] = [
         english="black swan",
         color="dark",
         fly=[["   \\\\\\    ", "~~~(##)o=="], ["   ___    ", "~~~(##)o=="]],
-        fly_utf8=[["   ⌄⌄⌄    ", "≈≈≈(██)●══"], ["   ⁀⁀⁀    ", "≈≈≈(██)●══"]],
+        fly_utf8=[["   ⌄⌄⌄    ", "≈≈≈(██)●══"], ["   ⌃⌃⌃    ", "≈≈≈(██)●══"]],
         fly_paint=["   www    ", "KKKKKKKKrw"],
         perch=[["  ,_  ", "  (o==", "__))  ", "\\___) "], ["  ,_  ", "  (-==", "__))  ", "\\___) "]],
         perch_utf8=[["  ,_  ", "  (●══", "__))  ", "╲___) "], ["  ,_  ", "  (‐══", "__))  ", "╲___) "]],
@@ -501,7 +501,7 @@ CATALOGUE: list[Species] = [
         english="white-faced heron",
         color="grey",
         fly=[["  \\\\\\\\  ", "==(##o--"], ["  ____  ", "==(##o--"]],
-        fly_utf8=[["  ⌄⌄⌄⌄  ", "≈≈(▓▓●──"], ["  ⁀⁀⁀⁀  ", "≈≈(▓▓●──"]],
+        fly_utf8=[["  ⌄⌄⌄⌄  ", "≈≈(▓▓●──"], ["  ⌃⌃⌃⌃  ", "≈≈(▓▓●──"]],
         fly_paint=["  KKKK  ", "kkkkkwyy"],
         perch=[["  (o--", "  ))  ", " (##) ", "  ||  "], ["  (o-_", "  ))  ", " (##) ", "  ||  "]],
         perch_utf8=[["  (●──", "  ))  ", " (▓▓) ", "  ││  "], ["  (●─_", "  ))  ", " (▓▓) ", "  ││  "]],
@@ -518,7 +518,7 @@ CATALOGUE: list[Species] = [
         english="bittern",
         color="brown",
         fly=[["  \\\\\\\\  ", "==(##o--"], ["  ____  ", "==(##o--"]],
-        fly_utf8=[["  ⌄⌄⌄⌄  ", "≈≈(▓▓●──"], ["  ⁀⁀⁀⁀  ", "≈≈(▓▓●──"]],
+        fly_utf8=[["  ⌄⌄⌄⌄  ", "≈≈(▓▓●──"], ["  ⌃⌃⌃⌃  ", "≈≈(▓▓●──"]],
         fly_paint=["  nnnn  ", "nnbbbnyy"],
         # Bill to the sky, pretending to be a reed.
         perch=[["   ^ ", "  (o)", " (##)"], ["   ^ ", "  (-)", " (##)"]],
@@ -557,7 +557,7 @@ CATALOGUE: list[Species] = [
         english="rock wren",
         color="olive",
         fly=[["v>"], ["~>"]],
-        fly_utf8=[["⌄>"], ["⁀>"]],
+        fly_utf8=[["⌄>"], ["⌃>"]],
         fly_paint=["ly"],
         # It bobs up and down on its rock.
         perch=[[" o>", "(_)"], ["   ", "(o>"]],
@@ -653,7 +653,7 @@ CATALOGUE: list[Species] = [
         english="brown teal",
         color="brown",
         fly=[["  \\\\  ", "~~(.)>", "  //  "], ["      ", "~~(.)>", "      "]],
-        fly_utf8=[["  ⌄⌄  ", "≈≈(•)>", "  ⁀⁀  "], ["      ", "≈≈(•)>", "      "]],
+        fly_utf8=[["  ⌄⌄  ", "≈≈(•)>", "  ⌃⌃  "], ["      ", "≈≈(•)>", "      "]],
         fly_paint=["  nn  ", "nnnwnK", "  nn  "],
         perch=[["__(.)>", "\\___) "], ["__(.)=", "\\___) "]],
         perch_utf8=[["__(•)>", "╲___) "], ["__(•)=", "╲___) "]],

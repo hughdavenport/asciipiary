@@ -75,3 +75,26 @@ def test_maori_names_with_macrons_and_english_alongside() -> None:
 def test_every_label_is_plain_ascii_in_ascii_mode(s: Species) -> None:
     assert s.label(utf8=False).isascii()
     assert s.label(utf8=True)
+
+
+# Characters checked against DejaVu Sans Mono (Ubuntu's default terminal font). If a test
+# below fails, check the new character is in that font before adding it here.
+KNOWN_GOOD = set("⌄⌃≈•●‐╲╱✻▓█▒│┼ʌ═─▮░·∙♪☼♣♠✿┃━◢◣▄▁▂▃▅▆▇∼∽ʷ˙→×")
+
+
+@pytest.mark.parametrize("s", CATALOGUE, ids=lambda s: s.name)
+def test_sprites_only_use_characters_common_fonts_have(s: Species) -> None:
+    frames = (s.fly_utf8 or []) + (s.perch_utf8 or []) + s.fly + s.perch
+    used = {ch for frame in frames for row in frame for ch in row if ord(ch) > 127}
+    assert used <= KNOWN_GOOD, used - KNOWN_GOOD
+
+
+def test_scenery_only_uses_characters_common_fonts_have() -> None:
+    from dataclasses import astuple
+
+    from asciiviary.scene import HILL_BLOCKS, UTF8
+    from asciiviary.sky import STARS_UTF8
+
+    text = "".join(str(v) for v in astuple(UTF8)) + HILL_BLOCKS + STARS_UTF8
+    used = {ch for ch in text if ord(ch) > 127}
+    assert used <= KNOWN_GOOD, used - KNOWN_GOOD

@@ -266,6 +266,17 @@ class WeatherSystem:
 
     # ---- drawing ----------------------------------------------------------
 
+    def covers(self, x: int, y: int) -> bool:
+        """Is a cloud in the way here? Clouds hide what's behind them, inside their outline too."""
+        for cloud in self.clouds:
+            dy = y - cloud.y
+            if 0 <= dy < len(cloud.shape):
+                line = cloud.shape[dy]
+                ink = [i for i, ch in enumerate(line) if ch != " "]
+                if ink and ink[0] <= x - int(cloud.x) <= ink[-1]:
+                    return True
+        return False
+
     def draw_back(self, canvas: Canvas, t: float) -> None:
         """Clouds, behind the landscape."""
         w = self.current

@@ -83,8 +83,11 @@ def paint_sky(canvas: Canvas, scene: Scene, clock: Clock, weather: WeatherSystem
     phase = clock.phase
     for x in range(min(canvas.width, len(scene.skyline))):
         top = scene.skyline[x]
-        for y in range(min(top, canvas.height)):
-            canvas.put_bg(x, y, color(sky_colour(phase, weather, y / max(1, top))))
+        # The ridge's own row too: its blocks and slashes only fill part of the cell, with sky above.
+        bottom = top + 1 if top < scene.ground_y else top
+        for y in range(min(bottom, canvas.height)):
+            # Measured from the horizon, not this column's hilltop, so the bands are level.
+            canvas.put_bg(x, y, color(sky_colour(phase, weather, y / max(1, scene.horizon_y))))
 
 
 def draw_glows(canvas: Canvas, scene: Scene, phase: str, t: float) -> None:
@@ -114,12 +117,17 @@ def star_in_the_hollow(rows: list[str], disc: list[str]) -> list[str]:
     return rows
 
 
+def moon_disc(moon: Moon) -> list[str]:
+    """A supermoon is drawn bigger, but only when it's full."""
+    return SUPERMOON_DISC if moon.super and moon.phase == "full" else MOON_DISC
+
+
 def moon_sprite(moon: Moon, south: bool, utf8: bool) -> tuple[list[str], str]:
     """The moon as a sprite (spaces are dark), and its colour.
 
     The lit side is on the right as a northern moon waxes, and on the left in the south.
     """
-    disc = SUPERMOON_DISC if moon.super else MOON_DISC
+    disc = moon_disc(moon)
     width = len(disc[0])
     edge = 1 - 2 * moon.lit  # the terminator, from 1 (new) to -1 (full), across a disc from -1 to 1
     rows = []
@@ -157,12 +165,13 @@ def draw_sky(
     top = max(1, scene.horizon_y - 2)
 
     def free(x: int, y: int) -> bool:
-        """Empty sky: above the land, and nothing drawn there yet."""
+        """Empty sky: above the land, nothing drawn there yet, and no cloud in front."""
         return (
             0 <= x < w
             and 0 <= y < min(h, scene.skyline[x])
             and canvas.chars[y][x] == " "
             and scene.background.chars[y][x] == " "
+            and not weather.covers(x, y)
         )
 
     if not weather.current.sun:
@@ -175,7 +184,7 @@ def draw_sky(
         elapsed, span = (clock.hour - clock.sunset) % 24, 24 - daylight
         moon = moon or clock.moon()
         sprite, moon_colour = moon_sprite(moon, south, scene.utf8)
-        disc = SUPERMOON_DISC if moon.super else MOON_DISC
+        disc = moon_disc(moon)
         joke = star_in_moon and moon.phase != "full"  # "you call this a moon?"
         if joke:
             sprite = star_in_the_hollow(sprite, disc)
