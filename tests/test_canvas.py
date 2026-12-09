@@ -1,4 +1,4 @@
-from asciiviary.canvas import Canvas
+from asciipiary.canvas import Canvas
 
 
 def test_new_canvas_is_blank() -> None:
@@ -76,7 +76,7 @@ def test_cells_have_a_background_colour_too() -> None:
 
 
 def test_drawing_over_a_solid_block_keeps_its_colour_behind() -> None:
-    # A snowflake or bird in front of a mountain shows the rock round it, not a hole to the terminal.
+    # A snowflake or bee in front of a mountain shows the rock round it, not a hole to the terminal.
     c = Canvas(3, 1)
     c.put(0, 0, "█", color=7)
     c.put(1, 0, "█", color=7)

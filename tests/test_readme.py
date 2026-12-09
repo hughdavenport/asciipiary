@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from asciiviary.habitats import HABITATS
-from asciiviary.species import by_name
+from asciipiary.habitats import HABITATS
+from asciipiary.species import by_name
 
 README = Path(__file__).parent.parent / "README.md"
 
@@ -11,9 +11,9 @@ README = Path(__file__).parent.parent / "README.md"
 def species_table() -> str:
     rows = ["| scene | by day | at night |", "| --- | --- | --- |"]
     for habitat in HABITATS:
-        birds = [s for s in (by_name(name) for name, _ in habitat.birds) if s is not None]
-        day = ", ".join(s.label(utf8=True) for s in birds if "day" in s.active)
-        night = ", ".join(s.label(utf8=True) for s in birds if "night" in s.active)
+        bees = [s for s in (by_name(name) for name, _ in habitat.bees) if s is not None]
+        day = ", ".join(s.label(utf8=True) for s in bees if "day" in s.active)
+        night = ", ".join(s.label(utf8=True) for s in bees if "night" in s.active)
         rows.append(f"| {habitat.name} | {day} | {night} |")
     return "\n".join(rows) + "\n"
 

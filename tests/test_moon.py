@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from asciiviary.moon import PHASES, Moon, moon_at
+from asciipiary.moon import PHASES, Moon, moon_at
 
 
 def at(year: int, month: int, day: int, hour: int) -> Moon:

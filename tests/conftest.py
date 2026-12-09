@@ -2,15 +2,15 @@ import random
 
 import pytest
 
-from asciiviary.scene import Scene
-from asciiviary.species import Species
-from asciiviary.world import World
+from asciipiary.scene import Scene
+from asciipiary.species import Species
+from asciipiary.world import World
 
 
 def make_species(**overrides: object) -> Species:
-    """A plain, predictable bird for behaviour tests."""
+    """A plain, predictable bee for behaviour tests."""
     fields: dict[str, object] = dict(
-        name="testbird",
+        name="testbee",
         color="brown",
         fly=[["\\o>"], ["/o>"]],
         perch=[["(o>"]],

@@ -1,7 +1,7 @@
 """Sunrise and sunset, worked out locally from the date and a location.
 
 Uses NOAA's simplified solar equations: good to a few minutes, which is
-plenty for deciding when the birds go to bed. No network involved.
+plenty for deciding when the bees go to bed. No network involved.
 """
 
 import math

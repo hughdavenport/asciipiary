@@ -1,6 +1,6 @@
-"""Birds, what they're doing, and the calls they make.
+"""Bees, what they're doing, and the calls they make.
 
-A bird's (x, y) is the cell it stands on, so a perched bird's (x, y) is its
+A bee's (x, y) is the cell it stands on, so a perched bee's (x, y) is its
 perch. Sprites are drawn centred on x, in the rows just above y.
 """
 
@@ -26,16 +26,16 @@ ARRIVING, PERCHED, LEAVING = "arriving", "perched", "leaving"
 FLAPS_PER_SECOND = 6.0
 CALL_SECONDS = 2.5
 CALL_RISE = 0.8  # rows per second
-DAWN_CHORUS = 4.0  # how much chattier day birds are at dawn
-# At dawn and dusk, birds whose time is coming turn up more, and those whose time is ending, less.
+DAWN_CHORUS = 4.0  # how much chattier day bees are at dawn
+# At dawn and dusk, bees whose time is coming turn up more, and those whose time is ending, less.
 RISING, FADING = 2.0, 0.5
 NEXT_PHASE = {DAWN: DAY, DUSK: NIGHT}
-WIND_DRIFT = 0.4  # how much of the wind's speed pushes a flying bird along
+WIND_DRIFT = 0.4  # how much of the wind's speed pushes a flying bee along
 
 
 @dataclass(eq=False)
 class Call:
-    """Something a bird said, floating up from where it said it."""
+    """Something a bee said, floating up from where it said it."""
 
     x: int
     y: float
@@ -45,7 +45,7 @@ class Call:
 
 
 @dataclass(eq=False)
-class Bird:
+class Bee:
     world: "World"
     species: Species
     x: float
@@ -189,7 +189,7 @@ class World:
         scene: Scene,
         rng: random.Random,
         autospawn: bool = True,
-        max_birds: int = 20,
+        max_bees: int = 20,
         utf8: bool = False,
         weather: str = "clear",
         time: str = "day",
@@ -205,16 +205,16 @@ class World:
         self.scene = scene
         self.rng = rng
         self.autospawn = autospawn
-        self.max_birds = max_birds
+        self.max_bees = max_bees
         self.utf8 = utf8
-        self.birds: list[Bird] = []
+        self.bees: list[Bee] = []
         self.calls: list[Call] = []
         self.show_calls = True
         self.t = 0.0
         self._next_flock = 0
         self._spawn_timer = 1.0
         self.last_dt = 0.0  # length of the latest update, for rules that work per second
-        # The weather gets its own random stream, so changing it doesn't change the birds.
+        # The weather gets its own random stream, so changing it doesn't change the bees.
         self.weather = WeatherSystem(
             scene,
             random.Random(rng.random()),
@@ -223,13 +223,13 @@ class World:
         )
         self.clock = Clock.from_option(time, day_length=day_length, location=location)
 
-    # ---- making birds ---------------------------------------------------
+    # ---- making bees ---------------------------------------------------
 
-    def spawn(self, species: Species, perch: Perch | None = None) -> list[Bird]:
-        """Bring in one bird, or a flock, from off one side of the screen.
+    def spawn(self, species: Species, perch: Perch | None = None) -> list[Bee]:
+        """Bring in one bee, or a flock, from off one side of the screen.
 
-        Each bird is given a free perch to fly to; if there are none it just
-        flies across. `perch` picks the spot for the first bird.
+        Each bee is given a free perch to fly to; if there are none it just
+        flies across. `perch` picks the spot for the first bee.
         """
         rng = self.rng
         free = self.scene.free_perches(species.perches_on)
@@ -254,7 +254,7 @@ class World:
         flock = []
         for i, spot in enumerate(spots):
             offset = i * rng.uniform(1.5, 3.5) + 4
-            bird = Bird(
+            bee = Bee(
                 world=self,
                 species=species,
                 x=-offset if side < 0 else self.scene.width + offset,
@@ -265,23 +265,23 @@ class World:
                 flap=rng.random(),  # flocks don't flap in lockstep
             )
             if spot is not None:
-                bird.fly_to(spot)
+                bee.fly_to(spot)
             else:
-                bird.leave(side=-side)
-                bird.loops_left = rng.randint(*species.loops)
-            flock.append(bird)
-        self.birds.extend(flock)
+                bee.leave(side=-side)
+                bee.loops_left = rng.randint(*species.loops)
+            flock.append(bee)
+        self.bees.extend(flock)
         return flock
 
     def residents(self) -> list[tuple[Species, float]]:
         """Who might turn up here right now, and how often.
 
-        At dawn and dusk, the birds whose time is coming are favoured.
+        At dawn and dusk, the bees whose time is coming are favoured.
         """
         out = []
         phase = self.clock.phase
         coming = NEXT_PHASE.get(phase)
-        for name, weight in self.scene.habitat.birds:
+        for name, weight in self.scene.habitat.bees:
             species = by_name(name)
             if species is not None and self.fits(species) and phase in species.active:
                 if coming is not None:
@@ -290,13 +290,13 @@ class World:
         return out
 
     def fits(self, species: Species) -> bool:
-        """Big birds don't visit scenes too small to show them."""
+        """Big bees don't visit scenes too small to show them."""
         w = max(size(f)[0] for f in species.fly + species.perch)
         h = max(size(f)[1] for f in species.fly + species.perch)
         return w * 4 <= self.scene.width and h + 3 <= self.scene.height
 
     def spawn_random(self) -> None:
-        hawk_about = any(b.species.predator for b in self.birds)
+        hawk_about = any(b.species.predator for b in self.bees)
         choices = [(s, w) for s, w in self.residents() if not (hawk_about and s.predator)]
         if choices:
             species = self.rng.choices([s for s, _ in choices], weights=[w for _, w in choices])[0]
@@ -308,103 +308,103 @@ class World:
         """Something loud happened: everyone scatters."""
         mid = self.scene.width / 2
         self.calls.append(Call(int(mid) - len(sound) // 2, self.scene.horizon_y, sound, color("white")))
-        for bird in self.birds:
-            bird.leave(away_from=mid)
+        for bee in self.bees:
+            bee.leave(away_from=mid)
 
     def chorus(self) -> None:
-        """Every perched bird sings at once."""
-        for bird in self.perched():
-            self.say(bird, self.rng.choice(bird.species.calls))
+        """Every perched bee sings at once."""
+        for bee in self.perched():
+            self.say(bee, self.rng.choice(bee.species.calls))
 
     def clear(self) -> None:
-        for bird in self.birds:
-            if bird.perch is not None:
-                bird.perch.occupant = None
-        self.birds.clear()
+        for bee in self.bees:
+            if bee.perch is not None:
+                bee.perch.occupant = None
+        self.bees.clear()
         self.calls.clear()
 
-    def say(self, bird: Bird, text: str) -> None:
+    def say(self, bee: Bee, text: str) -> None:
         if self.utf8:
             text = text.replace("~", "♪")
-        h = size(bird.sprite(self.utf8))[1]
-        x = round(bird.x) + 2 if bird.facing > 0 else round(bird.x) - 2 - len(text)
-        self.calls.append(Call(x, bird.y - h - 1, text, color(bird.species.color)))
+        h = size(bee.sprite(self.utf8))[1]
+        x = round(bee.x) + 2 if bee.facing > 0 else round(bee.x) - 2 - len(text)
+        self.calls.append(Call(x, bee.y - h - 1, text, color(bee.species.color)))
 
-    def landed(self, bird: Bird) -> None:
+    def landed(self, bee: Bee) -> None:
         for rule in events.LANDING_RULES:
-            rule(self, bird)
+            rule(self, bee)
 
-    def remove(self, bird: Bird) -> None:
-        if bird in self.birds:
-            self.birds.remove(bird)
+    def remove(self, bee: Bee) -> None:
+        if bee in self.bees:
+            self.bees.remove(bee)
 
     def set_scene(self, scene: Scene) -> None:
         """Swap in a new backdrop (resize, or a charset change).
 
-        Birds whose perch is in the same spot in the new scene stay put; the
+        Bees whose perch is in the same spot in the new scene stay put; the
         rest have nowhere to go, so they leave.
         """
         spots = {(p.x, p.y, p.kind): p for p in scene.perches}
-        for bird in self.birds:
-            old = bird.perch
+        for bee in self.bees:
+            old = bee.perch
             new = spots.get((old.x, old.y, old.kind)) if old is not None else None
             if old is not None and new is not None:
                 old.occupant = None
-                new.occupant = bird
-                bird.perch = new
+                new.occupant = bee
+                bee.perch = new
             else:
-                bird.leave()
+                bee.leave()
         self.scene = scene
         self.weather.set_scene(scene)
-        for bird in self.birds:
-            if bird.is_leaving:
-                bird.target = (-12.0 if bird.exit_side < 0 else scene.width + 12.0, bird.target[1])
-            if bird.species.flightless and bird.state != PERCHED:
+        for bee in self.bees:
+            if bee.is_leaving:
+                bee.target = (-12.0 if bee.exit_side < 0 else scene.width + 12.0, bee.target[1])
+            if bee.species.flightless and bee.state != PERCHED:
                 # The ground has moved: put walkers back on it, rather than strolling through the air.
-                bird.y = float(scene.ground_y)
-                if bird.perch is None:
-                    bird.target = (bird.target[0], float(scene.ground_y))
+                bee.y = float(scene.ground_y)
+                if bee.perch is None:
+                    bee.target = (bee.target[0], float(scene.ground_y))
 
     # ---- queries ----------------------------------------------------------
 
-    def about(self) -> list[Bird]:
-        """Every bird you can see: any part of it on screen, coming, going or staying."""
-        return [b for b in self.birds if self.in_view(b)]
+    def about(self) -> list[Bee]:
+        """Every bee you can see: any part of it on screen, coming, going or staying."""
+        return [b for b in self.bees if self.in_view(b)]
 
-    def in_view(self, bird: Bird) -> bool:
-        w, h = size(bird.sprite(self.utf8))
-        left = round(bird.x) - w // 2
-        top = round(bird.y + bird.bob()) - h
+    def in_view(self, bee: Bee) -> bool:
+        w, h = size(bee.sprite(self.utf8))
+        left = round(bee.x) - w // 2
+        top = round(bee.y + bee.bob()) - h
         return left < self.scene.width and left + w > 0 and top < self.scene.height and top + h > 0
 
-    def perched(self) -> list[Bird]:
-        return [b for b in self.birds if b.state == PERCHED]
+    def perched(self) -> list[Bee]:
+        return [b for b in self.bees if b.state == PERCHED]
 
-    def chattiness(self, bird: Bird) -> float:
-        """How likely a bird is to call, this second. Day birds sing their hearts out at dawn."""
-        rate = bird.species.chattiness
-        if self.clock.phase == DAWN and bird.species.active == DAYTIME:
+    def chattiness(self, bee: Bee) -> float:
+        """How likely a bee is to call, this second. Day bees sing their hearts out at dawn."""
+        rate = bee.species.chattiness
+        if self.clock.phase == DAWN and bee.species.active == DAYTIME:
             rate *= DAWN_CHORUS
         return rate * (0.5 if self.weather.current.rain else 1.0)
 
-    def on_screen(self, bird: Bird) -> bool:
-        return 0 <= bird.x < self.scene.width and bird.y >= 0
+    def on_screen(self, bee: Bee) -> bool:
+        return 0 <= bee.x < self.scene.width and bee.y >= 0
 
     # ---- per frame --------------------------------------------------------
 
     def update(self, dt: float, clock_dt: float | None = None) -> None:
         """Move everything on by `dt` seconds; the time of day by `clock_dt`, if given."""
         clock_dt = min(dt if clock_dt is None else clock_dt, 0.5)
-        dt = min(dt, 0.5)  # don't teleport birds after a stall
+        dt = min(dt, 0.5)  # don't teleport bees after a stall
         self.last_dt = dt
         self.t += dt
         self.clock.update(clock_dt)
         if self.weather.update(dt):
             self.startle(THUNDER)
-        for bird in list(self.birds):
-            bird.update(dt)
-            if bird in self.birds and self.rng.random() < self.chattiness(bird) * dt:
-                self.say(bird, self.rng.choice(bird.species.calls))
+        for bee in list(self.bees):
+            bee.update(dt)
+            if bee in self.bees and self.rng.random() < self.chattiness(bee) * dt:
+                self.say(bee, self.rng.choice(bee.species.calls))
         for rule in events.TICK_RULES:
             rule(self)
         for call in self.calls:
@@ -416,17 +416,17 @@ class World:
             self._spawn_timer -= dt
             if self._spawn_timer <= 0:
                 self._spawn_timer = self.rng.uniform(1.5, 5.0) / self.weather.current.activity
-                if len(self.birds) < self.max_birds:
+                if len(self.bees) < self.max_bees:
                     self.spawn_random()
 
     def draw(self, canvas: Canvas) -> None:
-        # Perched birds first, so anything flying passes in front of them.
-        for bird in sorted(self.birds, key=lambda b: b.state != PERCHED):
-            sprite = bird.sprite(self.utf8)
+        # Perched bees first, so anything flying passes in front of them.
+        for bee in sorted(self.bees, key=lambda b: b.state != PERCHED):
+            sprite = bee.sprite(self.utf8)
             w, h = size(sprite)
-            left = round(bird.x) - w // 2
-            top = round(bird.y + bird.bob()) - h
-            canvas.sprite(left, top, sprite, colors=bird.paint())
+            left = round(bee.x) - w // 2
+            top = round(bee.y + bee.bob()) - h
+            canvas.sprite(left, top, sprite, colors=bee.paint())
         if self.show_calls:
             for call in self.calls:
                 canvas.text(call.x, round(call.y), call.text, call.color)

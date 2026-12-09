@@ -1,8 +1,8 @@
 import pytest
 
-from asciiviary.palette import PAINT, PALETTE
-from asciiviary.species import CATALOGUE, Species, by_name
-from asciiviary.sprites import size
+from asciipiary.palette import PAINT, PALETTE
+from asciipiary.species import CATALOGUE, Species, by_name
+from asciipiary.sprites import size
 
 
 def test_names_are_unique_and_looked_up() -> None:
@@ -23,7 +23,7 @@ def test_sprites_are_sane_in_both_charsets(s: Species) -> None:
         for frame in fly + perch:
             w, h = size(frame)
             assert 1 <= w <= 12 and 1 <= h <= 4, frame
-        # Every frame of an animation is the same size, so birds don't wobble.
+        # Every frame of an animation is the same size, so bees don't wobble.
         assert len({size(f) for f in fly}) == 1
         assert len({size(f) for f in perch}) == 1
         sizes[utf8] = (size(fly[0]), size(perch[0]))
@@ -92,8 +92,8 @@ def test_sprites_only_use_characters_common_fonts_have(s: Species) -> None:
 def test_scenery_only_uses_characters_common_fonts_have() -> None:
     from dataclasses import astuple
 
-    from asciiviary.scene import HILL_BLOCKS, UTF8
-    from asciiviary.sky import STARS_UTF8
+    from asciipiary.scene import HILL_BLOCKS, UTF8
+    from asciipiary.sky import STARS_UTF8
 
     text = "".join(str(v) for v in astuple(UTF8)) + HILL_BLOCKS + STARS_UTF8
     used = {ch for ch in text if ord(ch) > 127}

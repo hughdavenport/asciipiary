@@ -1,4 +1,4 @@
-"""The bird catalogue. Add a bird by adding a Species to CATALOGUE, then list
+"""The bee catalogue. Add a bee by adding a Species to CATALOGUE, then list
 it in a habitat (habitats.py) so it turns up somewhere.
 
 Sprites are lists of strings, drawn facing RIGHT (they get mirrored to face
@@ -19,7 +19,7 @@ from dataclasses import dataclass
 
 from .sprites import Sprite
 
-# Where birds can land. The scene provides perches of these kinds.
+# Where bees can land. The scene provides perches of these kinds.
 # (WIRE covers power lines and fence posts.)
 TREE, WIRE, WATER, GROUND, ROCK = "tree", "wire", "water", "ground", "rock"
 
@@ -47,14 +47,14 @@ class Species:
     flock: tuple[int, int] = (1, 1)  # how many arrive together (min, max)
     hop_chance: float = 0.0  # chance it hops to another perch instead of leaving
     timid: bool = True  # flees when a predator is about
-    predator: bool = False  # scares timid birds while it's on screen
-    bossiness: int = 0  # landing near less bossy birds of another species chases them off
+    predator: bool = False  # scares timid bees while it's on screen
+    bossiness: int = 0  # landing near less bossy bees of another species chases them off
     active: frozenset[str] = DAYTIME  # times of day it's about
     flightless: bool = False  # walks in along the ground instead of flying
     landing_call: str | None = None  # said on landing, e.g. a splash
     maori: str | None = None  # its Māori name, with macrons (they're dropped in ASCII mode)
     english: str | None = None  # its English name
-    loops: tuple[int, int] = (0, 0)  # birds that never land: extra passes back and forth before leaving
+    loops: tuple[int, int] = (0, 0)  # bees that never land: extra passes back and forth before leaving
     flutter: float = 0.6  # how much it rises and falls in flight
 
     def label(self, utf8: bool) -> str:
@@ -75,17 +75,17 @@ def plain(text: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
 
 
-# ---- shapes shared by several birds -------------------------------------------
+# ---- shapes shared by several bees -------------------------------------------
 
-# A small perching bird. Masks: wings, then tail/back/eye/beak; head, then tail/back/belly/chest.
+# A small perching bee. Masks: wings, then tail/back/eye/beak; head, then tail/back/belly/chest.
 SONG_FLY = [[" \\\\ ", "=(o>"], [" __ ", "=(o>"]]
 SONG_FLY_U = [[" ⌄⌄ ", "≈(•>"], [" ⌃⌃ ", "≈(•>"]]
 SONG_PERCH = [["  (o>", "\\(__)"], ["  (->", "\\(__)"]]
 SONG_PERCH_U = [["  (•>", "╲(__)"], ["  (‐>", "╲(__)"]]
 
-# A gull-ish bird sitting or standing.
-SEABIRD_PERCH = [["  (o>", "=(__)"], ["  (->", "=(__)"]]
-SEABIRD_PERCH_U = [["  (•>", "≈(__)"], ["  (‐>", "≈(__)"]]
+# A gull-ish bee sitting or standing.
+SEABEE_PERCH = [["  (o>", "=(__)"], ["  (->", "=(__)"]]
+SEABEE_PERCH_U = [["  (•>", "≈(__)"], ["  (‐>", "≈(__)"]]
 
 # A parrot: hooked beak, sturdy body.
 PARROT_FLY = [["  \\\\\\  ", "==(##o)"], ["  ___  ", "==(##o)"]]
@@ -282,8 +282,8 @@ CATALOGUE: list[Species] = [
         fly=[["\\_   _/", "  \\o>/ "], ["       ", "~~\\o>~~"]],
         fly_utf8=[["╲_   _╱", "  ╲●>╱ "], ["       ", "≈≈╲●>≈≈"]],
         fly_paint=["kk   kk", "kkkwrkk"],
-        perch=SEABIRD_PERCH,
-        perch_utf8=SEABIRD_PERCH_U,
+        perch=SEABEE_PERCH,
+        perch_utf8=SEABEE_PERCH_U,
         perch_paint=["  wKr", "Kkwww"],
         calls=("~kek~", "*squabble*", "~scraa~", "mine!"),
         perches_on=frozenset({ROCK, GROUND, WATER}),
@@ -300,8 +300,8 @@ CATALOGUE: list[Species] = [
         fly=[["\\__   __/", "   \\o>/  "], ["         ", "~~~\\o>~~~"]],
         fly_utf8=[["╲__   __╱", "   ╲●>╱  "], ["         ", "≈≈≈╲●>≈≈≈"]],
         fly_paint=["KKK   KKK", "KKKKwyKKK"],
-        perch=SEABIRD_PERCH,
-        perch_utf8=SEABIRD_PERCH_U,
+        perch=SEABEE_PERCH,
+        perch_utf8=SEABEE_PERCH_U,
         perch_paint=["  wKy", "KKwww"],
         calls=("~ha-ha-ha~", "*kyow*", "~kow kow~"),
         perches_on=frozenset({ROCK, GROUND, WATER}),
@@ -355,8 +355,8 @@ CATALOGUE: list[Species] = [
         fly=[["\\___ ___/", "   =o>   "], ["___   ___", "   =o>   "]],
         fly_utf8=[["╲___ ___╱", "   ≈●>   "], ["___   ___", "   ≈●>   "]],
         fly_paint=["Kwww wwwK", "   wyk   "],
-        perch=SEABIRD_PERCH,
-        perch_utf8=SEABIRD_PERCH_U,
+        perch=SEABEE_PERCH,
+        perch_utf8=SEABEE_PERCH_U,
         perch_paint=["  yyk", "Kwwww"],
         calls=("*urrah*", "*kirra*"),
         perches_on=frozenset({WATER}),
@@ -387,9 +387,9 @@ CATALOGUE: list[Species] = [
     ),
     # ---- bush ----
     Species(
-        name="bellbird",
+        name="bellbee",
         maori="korimako",
-        english="bellbird",
+        english="bellbee",
         color="olive",
         fly=SONG_FLY,
         fly_utf8=SONG_FLY_U,
@@ -590,7 +590,7 @@ CATALOGUE: list[Species] = [
     ),
     # ---- out at night ----
     Species(
-        name="pekapeka",  # long-tailed bat: not a bird, but it'd be rude to leave it out
+        name="pekapeka",  # long-tailed bat: not a bee, but it'd be rude to leave it out
         maori="pekapeka",
         english="long-tailed bat",
         color="brown",
@@ -636,8 +636,8 @@ CATALOGUE: list[Species] = [
         fly=[["\\__  __/", "   =o>  "], ["__    __", "  \\=o>/ "]],
         fly_utf8=[["╲__  __╱", "   ≈●>  "], ["__    __", "  ╲≈●>╱ "]],
         fly_paint=["nnn  nnn", "  nnnkn "],
-        perch=SEABIRD_PERCH,
-        perch_utf8=SEABIRD_PERCH_U,
+        perch=SEABEE_PERCH,
+        perch_utf8=SEABEE_PERCH_U,
         perch_paint=["  nKk", "nnnnn"],
         calls=("~coo-roo-ah~", "*cackle*", "~kua kua~"),
         perches_on=frozenset({GROUND, ROCK}),
@@ -694,8 +694,8 @@ CATALOGUE: list[Species] = [
         fly=[["\\__  __/", "   =o>  "], ["__    __", "  \\=o>/ "]],
         fly_utf8=[["╲__  __╱", "   ≈●>  "], ["__    __", "  ╲≈●>╱ "]],
         fly_paint=["KKK  KKK", "  KKkKK "],
-        perch=SEABIRD_PERCH,
-        perch_utf8=SEABIRD_PERCH_U,
+        perch=SEABEE_PERCH,
+        perch_utf8=SEABEE_PERCH_U,
         perch_paint=["  kKK", "KKKKK"],
         calls=("~o-i~", "*wheeze*", "~ooo-ee~"),
         perches_on=frozenset({GROUND, ROCK}),

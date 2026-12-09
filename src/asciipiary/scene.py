@@ -8,7 +8,7 @@ of water stay put.
 
 The sky (sun, moon, stars) is in sky.py, and clouds are in weather.py.
 
-While drawing, pieces record perches: the spots birds can land on.
+While drawing, pieces record perches: the spots bees can land on.
 """
 
 import math
@@ -24,7 +24,7 @@ from .species import GROUND, ROCK, TREE, WATER, WIRE
 
 @dataclass(eq=False)
 class Perch:
-    """A cell a bird can stand on. The bird is drawn in the rows above it."""
+    """A cell a bee can stand on. The bee is drawn in the rows above it."""
 
     x: int
     y: int
@@ -124,7 +124,7 @@ UTF8 = Glyphs(
 )
 HILL_BLOCKS = "▁▂▃▄▅▆▇█"
 
-# Minimum gap between perches so two perched birds never overlap.
+# Minimum gap between perches so two perched bees never overlap.
 PERCH_GAP_X, PERCH_GAP_Y = 6, 3
 
 # How much of the land below a ridge gets stipple (0 = bare, 1 = solid). Mountains are rockier.
@@ -498,12 +498,12 @@ class Scene:
         self.perches = kept
 
     def _solid(self, x: int, y: int, ch: str, c: int) -> None:
-        """Draw part of a tree, fern or rock: something a bird can't sit inside."""
+        """Draw part of a tree, fern or rock: something a bee can't sit inside."""
         self.background.put(x, y, ch, c)
         self.solid.add((x, y))
 
     def _covered(self, p: Perch) -> bool:
-        """True if a tree or rock was drawn over this perch, or over where its bird would sit."""
+        """True if a tree or rock was drawn over this perch, or over where its bee would sit."""
         return any((p.x + dx, p.y + dy) in self.solid for dx in range(-2, 3) for dy in (-1, 0))
 
     # ---- per frame ------------------------------------------------------

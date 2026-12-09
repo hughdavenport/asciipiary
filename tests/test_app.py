@@ -2,43 +2,43 @@ import curses
 
 import pytest
 
-from asciiviary.app import Aviary
-from asciiviary.habitats import HABITATS
-from asciiviary.palette import color
-from asciiviary.world import PERCHED
+from asciipiary.app import Apiary
+from asciipiary.habitats import HABITATS
+from asciipiary.palette import color
+from asciipiary.world import PERCHED
 
 from .conftest import make_species, run
 
 
-def make(**kw: object) -> Aviary:
+def make(**kw: object) -> Apiary:
     opts: dict[str, object] = dict(width=100, height=31, seed=42, autospawn=False, weather="clear", time="day")
     opts.update(kw)
-    return Aviary(**opts)  # type: ignore[arg-type]
+    return Apiary(**opts)  # type: ignore[arg-type]
 
 
-def screen_text(app: Aviary) -> str:
+def screen_text(app: Apiary) -> str:
     canvas, status = app.render()
     return "\n".join(canvas.row(y) for y in range(canvas.height)) + "\n" + status
 
 
 def digit(i: int) -> int:
-    """The key for the i-th bird of a habitat: 1-9, then 0."""
+    """The key for the i-th bee of a habitat: 1-9, then 0."""
     return ord(str((i + 1) % 10))
 
 
-def test_digit_keys_spawn_the_listed_birds_in_order() -> None:
+def test_digit_keys_spawn_the_listed_bees_in_order() -> None:
     for habitat in HABITATS:
         for time in ("dawn", "day", "dusk", "night"):
             for i, species in enumerate(make(habitat=habitat.name, time=time).available()):
                 app = make(habitat=habitat.name, time=time)
                 assert app.handle_key(digit(i))
-                assert {b.species.name for b in app.world.birds} == {species.name}, (habitat.name, time, i)
+                assert {b.species.name for b in app.world.bees} == {species.name}, (habitat.name, time, i)
 
 
-def test_digit_with_no_bird_does_nothing() -> None:
-    app = make(habitat="alpine")  # fewer than ten birds
+def test_digit_with_no_bee_does_nothing() -> None:
+    app = make(habitat="alpine")  # fewer than ten bees
     app.handle_key(ord("0"))
-    assert not app.world.birds
+    assert not app.world.bees
 
 
 def test_s_cycles_through_the_scenes_and_keeps_going_round() -> None:
@@ -51,7 +51,7 @@ def test_s_cycles_through_the_scenes_and_keeps_going_round() -> None:
     assert seen[-1] == seen[0]
 
 
-def test_changing_scene_sends_the_old_birds_away() -> None:
+def test_changing_scene_sends_the_old_bees_away() -> None:
     app = make()
     app.handle_key(ord("1"))
     run(app.world, 15)
@@ -67,41 +67,41 @@ def test_start_in_a_chosen_scene() -> None:
 def test_random_key_spawns_something() -> None:
     app = make()
     app.handle_key(ord("r"))
-    assert app.world.birds
+    assert app.world.bees
 
 
 def test_q_quits() -> None:
     assert make().handle_key(ord("q")) is False
 
 
-def test_help_toggles_and_lists_the_birds_about_now_with_their_keys() -> None:
+def test_help_toggles_and_lists_the_bees_about_now_with_their_keys() -> None:
     app = make(habitat="bush")
-    assert "bellbird" not in screen_text(app)
+    assert "bellbee" not in screen_text(app)
     app.handle_key(ord("?"))
     text = screen_text(app)
     assert "bush" in text
     for i, species in enumerate(app.available()):
         assert f"[{chr(digit(i))}] {species.label(utf8=False)}" in text
     app.handle_key(ord("?"))
-    assert "bellbird" not in screen_text(app)
+    assert "bellbee" not in screen_text(app)
     app.handle_key(curses.KEY_F1)
-    assert "bellbird" in screen_text(app)
+    assert "bellbee" in screen_text(app)
     app.handle_key(27)  # Esc closes it too
-    assert "bellbird" not in screen_text(app)
+    assert "bellbee" not in screen_text(app)
 
 
-def test_pause_freezes_birds() -> None:
+def test_pause_freezes_bees() -> None:
     app = make()
     app.handle_key(ord("1"))
-    bird = app.world.birds[0]
+    bee = app.world.bees[0]
     app.handle_key(ord("p"))
-    x = bird.x
+    x = bee.x
     app.tick(1.0)
-    assert bird.x == x
+    assert bee.x == x
     assert "PAUSED" in app.render()[1]
     app.handle_key(ord("p"))
     app.tick(1.0)
-    assert bird.x != x
+    assert bee.x != x
 
 
 def test_speed_keys_change_and_clamp_speed() -> None:
@@ -130,21 +130,21 @@ def test_x_clears_the_sky() -> None:
     app = make()
     app.handle_key(ord("6"))
     app.handle_key(ord("x"))
-    assert not app.world.birds
+    assert not app.world.bees
 
 
 def test_m_hides_calls() -> None:
     app = make()
     app.world.calls.clear()
     app.handle_key(ord("1"))
-    app.world.birds[0].x, app.world.birds[0].y = 50, 15
-    app.world.say(app.world.birds[0], "UNIQUECALL")
+    app.world.bees[0].x, app.world.bees[0].y = 50, 15
+    app.world.say(app.world.bees[0], "UNIQUECALL")
     assert "UNIQUECALL" in screen_text(app)
     app.handle_key(ord("m"))
     assert "UNIQUECALL" not in screen_text(app)
 
 
-def test_u_switches_charset_and_keeps_perched_birds() -> None:
+def test_u_switches_charset_and_keeps_perched_bees() -> None:
     app = make()
     for _ in range(3):
         app.handle_key(ord("1"))
@@ -158,14 +158,14 @@ def test_u_switches_charset_and_keeps_perched_birds() -> None:
     assert any(ord(ch) > 127 for ch in screen_text(app))
 
 
-def test_status_line_shows_scene_bird_count_and_help_hint() -> None:
+def test_status_line_shows_scene_bee_count_and_help_hint() -> None:
     app = make(habitat="wetland")
     app.handle_key(ord("1"))
-    assert "0 birds" in app.render()[1]  # still on the way in
+    assert "0 bees" in app.render()[1]  # still on the way in
     run(app.world, 12)
     status = app.render()[1]
     assert "wetland" in status
-    assert f"{len(app.world.about())} bird" in status and app.world.about()
+    assert f"{len(app.world.about())} bee" in status and app.world.about()
     assert "?" in status
 
 
@@ -291,7 +291,7 @@ def test_the_bar_says_when_its_a_screensaver_and_when_it_changes() -> None:
 
 
 def test_glow_worms_shine_at_night_only() -> None:
-    from asciiviary.palette import color
+    from asciipiary.palette import color
 
     def glowing(time: str) -> int:
         app = make(habitat="bush", time=time)
@@ -317,7 +317,7 @@ def test_the_daytime_menu_has_no_night_creatures() -> None:
 def test_the_night_menu_has_only_night_creatures() -> None:
     night = menu("bush", "night")
     assert NIGHT_ONLY <= night
-    assert "tui" not in night and "bellbird" not in night
+    assert "tui" not in night and "bellbee" not in night
 
 
 def test_dawn_and_dusk_menus_have_both() -> None:
@@ -330,7 +330,7 @@ def test_keys_follow_the_menu() -> None:
     app = make(habitat="bush", time="night")
     first = app.available()[0]
     app.handle_key(ord("1"))
-    assert {b.species.name for b in app.world.birds} == {first.name}
+    assert {b.species.name for b in app.world.bees} == {first.name}
     assert "night" in first.active
 
 
@@ -348,7 +348,7 @@ def test_help_shows_names_with_macrons_only_in_utf8() -> None:
     assert "kererū (NZ pigeon)" in screen_text(app)
 
 
-def test_l_lists_the_birds_here_now() -> None:
+def test_l_lists_the_bees_here_now() -> None:
     app = make(habitat="bush")
     app.handle_key(ord("l"))
     assert "nobody about" in screen_text(app)
@@ -363,7 +363,7 @@ def test_l_lists_the_birds_here_now() -> None:
     assert "kereru (NZ pigeon)" not in screen_text(app)
 
 
-def test_the_birds_list_sits_in_the_top_left_corner() -> None:
+def test_the_bees_list_sits_in_the_top_left_corner() -> None:
     app = make(habitat="bush")
     app.handle_key(ord("1"))
     app.handle_key(ord("l"))
@@ -404,8 +404,8 @@ def test_screensaver_shows_whos_about_by_default() -> None:
     assert not make().show_here
 
 
-def test_the_birds_list_counts_down_as_birds_leave() -> None:
-    from asciiviary.app import here_lines
+def test_the_bees_list_counts_down_as_bees_leave() -> None:
+    from asciipiary.app import here_lines
 
     app = make(habitat="bush", time="day")
     for _ in range(3):
@@ -423,7 +423,7 @@ def test_the_birds_list_counts_down_as_birds_leave() -> None:
 
 
 def test_a_kiwi_walking_off_still_counts_while_you_can_see_it() -> None:
-    from asciiviary.app import here_lines
+    from asciipiary.app import here_lines
 
     app = make(habitat="alpine", time="day")
     kiwi = app.world.spawn(
@@ -434,13 +434,13 @@ def test_a_kiwi_walking_off_still_counts_while_you_can_see_it() -> None:
     run(app.world, 40)
     kiwi.leave()
     run(app.world, 0.5)
-    assert kiwi in app.world.birds and kiwi.is_leaving
+    assert kiwi in app.world.bees and kiwi.is_leaving
     assert here_lines(app.world, utf8=False) == ["1 roroa"]
-    assert "1 bird" in app.render()[1]
+    assert "1 bee" in app.render()[1]
 
 
-def test_birds_passing_through_count_while_in_view() -> None:
-    from asciiviary.app import here_lines
+def test_bees_passing_through_count_while_in_view() -> None:
+    from asciipiary.app import here_lines
 
     app = make(habitat="bush", time="night")
     bats = [s for s in app.available() if s.name == "pekapeka"]
@@ -452,31 +452,31 @@ def test_birds_passing_through_count_while_in_view() -> None:
     assert any(line and "pekapeka" in line[0] for line in seen)
 
 
-def test_brackets_change_the_pace_of_the_day_but_not_the_birds() -> None:
+def test_brackets_change_the_pace_of_the_day_but_not_the_bees() -> None:
     app = make(time="cycle")
     app.handle_key(ord("1"))
-    bird = app.world.birds[0]
+    bee = app.world.bees[0]
     rate = app.world.clock.rate
-    x0 = bird.x
+    x0 = bee.x
     app.tick(0.5)
-    step = bird.x - x0
+    step = bee.x - x0
     app.handle_key(ord("["))
     assert app.world.clock.rate < rate
-    x1 = bird.x
+    x1 = bee.x
     app.tick(0.5)
-    assert bird.x - x1 == pytest.approx(step, rel=0.2)  # birds fly just as fast
+    assert bee.x - x1 == pytest.approx(step, rel=0.2)  # bees fly just as fast
     app.handle_key(ord("]"))
     app.handle_key(ord("]"))
     assert app.world.clock.rate > rate
 
 
-def test_plus_and_minus_only_change_the_birds() -> None:
+def test_plus_and_minus_only_change_the_bees() -> None:
     app = make(time="cycle")
     hour = app.world.clock.hour
     app.handle_key(ord("+"))
     for _ in range(100):
         app.tick(0.1)
-    # Ten real seconds of a ten-minute day is 24 minutes, however fast the birds are.
+    # Ten real seconds of a ten-minute day is 24 minutes, however fast the bees are.
     assert app.world.clock.hour - hour == pytest.approx(0.4, abs=0.01)
 
 
@@ -489,7 +489,7 @@ def test_status_shows_how_fast_time_runs() -> None:
 
 
 def test_o_steps_through_the_moons_phases_then_back_to_the_real_one() -> None:
-    from asciiviary.moon import PHASES
+    from asciipiary.moon import PHASES
 
     app = make(time="night")
     names = []
@@ -518,14 +518,14 @@ def test_the_moon_faces_the_right_way_for_the_hemisphere() -> None:
     assert not make(location=(51.48, 0.0)).south
 
 
-def test_the_birds_list_can_start_on() -> None:
+def test_the_bees_list_can_start_on() -> None:
     assert make(show_list=True).show_here
     assert not make(show_list=False, screensaver=300.0).show_here  # said so explicitly
 
 
 def test_colour_pairs_share_when_the_terminal_only_has_eight_colours() -> None:
-    from asciiviary.app import pair_numbers
-    from asciiviary.palette import NAMES
+    from asciipiary.app import pair_numbers
+    from asciipiary.palette import NAMES
 
     ids = range(len(NAMES))
     backgrounds = [0] + [i for i, name in enumerate(NAMES) if name.startswith("sky")]  # all that's ever used
@@ -537,7 +537,7 @@ def test_colour_pairs_share_when_the_terminal_only_has_eight_colours() -> None:
 
 
 def test_a_terminal_that_cant_hide_the_cursor_is_fine(monkeypatch: pytest.MonkeyPatch) -> None:
-    from asciiviary.app import hide_cursor
+    from asciipiary.app import hide_cursor
 
     def refuse(visibility: int) -> int:
         raise curses.error("no civis")
@@ -567,7 +567,7 @@ def test_time_speed_with_a_fixed_time_starts_then_and_runs() -> None:
 
 
 def test_the_sky_doesnt_paint_over_the_moons_dark_side() -> None:
-    from asciiviary.palette import color
+    from asciipiary.palette import color
 
     app = make(time="night")
     app.handle_key(ord("o"))
@@ -583,7 +583,7 @@ def test_the_sky_doesnt_paint_over_the_moons_dark_side() -> None:
     )
 
 
-def test_a_new_scene_starts_with_none_of_the_old_scenes_birds() -> None:
+def test_a_new_scene_starts_with_none_of_the_old_scenes_bees() -> None:
     for change in ("next scene", "screensaver"):
         app = make(habitat="bush", time="night", screensaver=60.0 if change == "screensaver" else None)
         app.world.spawn(
@@ -591,17 +591,17 @@ def test_a_new_scene_starts_with_none_of_the_old_scenes_birds() -> None:
         )
         app.world.spawn(make_species(name="ruru", stay=(100.0, 100.0)))
         run(app.world, 15)
-        assert app.world.birds
+        assert app.world.bees
         if change == "next scene":
             app.handle_key(ord("s"))
         else:
             app.tick(61.0)
-        assert not app.world.birds, change  # no kiwi wandering through the next scene
+        assert not app.world.bees, change  # no kiwi wandering through the next scene
 
 
 def test_snow_only_glows_pink_at_dusk_when_the_sun_is_out() -> None:
     def pink(weather: str) -> int:
-        app = Aviary(
+        app = Apiary(
             100, 30, seed=3, utf8=True, autospawn=False, habitat="alpine", weather=weather, time="dusk"
         )
         canvas, _ = app.render()

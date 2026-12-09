@@ -34,7 +34,7 @@ PALETTE: dict[str, tuple[int, bool, int]] = {
     "night white": (7, False, 250),
     "night blue": (4, False, 17),
     "glow": (6, True, 87),  # glow-worms
-    # Sky backgrounds (see sky.py): kept muted, so the birds stand out against them.
+    # Sky backgrounds (see sky.py): kept muted, so the bees stand out against them.
     # Bold means nothing for a background.
     "sky high": (4, False, 24),
     "sky day": (4, False, 67),

@@ -24,8 +24,8 @@ COLS, ROWS = 100, 30
 LAUNCH = (
     "import resource, runpy, sys; "
     "resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30)); "
-    "sys.argv[0] = 'asciiviary'; "
-    "runpy.run_module('asciiviary', run_name='__main__', alter_sys=True)"
+    "sys.argv[0] = 'asciipiary'; "
+    "runpy.run_module('asciipiary', run_name='__main__', alter_sys=True)"
 )
 
 
@@ -109,14 +109,14 @@ class Terminal:
 # so a slow machine (or a busy parallel test run) only makes them slower, not fail.
 
 
-def test_runs_shows_help_spawns_birds_and_quits_cleanly() -> None:
+def test_runs_shows_help_spawns_bees_and_quits_cleanly() -> None:
     term = Terminal("--seed", "3", "--no-spawn")
     try:
         assert term.wait_for(lambda: "? help" in term.status()), (term.proc.poll(), term.text())
-        assert re.search(r"\b0 birds", term.status())
+        assert re.search(r"\b0 bees", term.status())
 
         term.send(b"6")  # a flock of starlings
-        assert term.wait_for(lambda: not re.search(r"\b0 birds", term.status())), term.status()
+        assert term.wait_for(lambda: not re.search(r"\b0 bees", term.status())), term.status()
 
         term.send(b"?")
         assert term.wait_for(lambda: "[1] sparrow" in term.text())
@@ -139,7 +139,7 @@ def test_utf8_flag_draws_unicode_scenery() -> None:
 def test_resizing_the_terminal_redraws_to_fit() -> None:
     term = Terminal("--seed", "3", "--no-spawn")
     try:
-        assert term.wait_for(lambda: "asciiviary" in term.status())
+        assert term.wait_for(lambda: "asciipiary" in term.status())
         term.send(b"6")
         for cols, rows in [(60, 18), (140, 40), (20, 6), (100, 30)]:
             term.resize(cols, rows)
@@ -147,7 +147,7 @@ def test_resizing_the_terminal_redraws_to_fit() -> None:
             def redrawn(cols: int = cols, rows: int = rows) -> bool:
                 lines = term.screen.display
                 # The status bar is on the new last row, and the ground spans the full new width.
-                return "asciiviary" in lines[rows - 1] and len(lines[rows - 2].rstrip()) == cols
+                return "asciipiary" in lines[rows - 1] and len(lines[rows - 2].rstrip()) == cols
 
             assert term.wait_for(redrawn), (cols, rows, term.screen.display[rows - 2 :])
             assert term.proc.poll() is None, f"crashed at {cols}x{rows}"

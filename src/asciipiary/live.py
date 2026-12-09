@@ -21,7 +21,7 @@ from typing import IO
 from urllib.parse import urlencode
 
 API = "https://api.open-meteo.com/v1/forecast"
-USER_AGENT = "asciiviary (terminal bird scene)"
+USER_AGENT = "asciipiary (terminal bee scene)"
 TIMEOUT = 10.0  # seconds
 MAX_BYTES = 1 << 16  # a real response is well under 1 KB
 EVERY = 15 * 60.0  # seconds between readings

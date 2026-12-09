@@ -1,7 +1,7 @@
 """Helpers for sprites, which are just lists of strings (one per row).
 
 Sprites are drawn facing right. Left-facing versions come from mirror(), so
-you only ever draw a bird once.
+you only ever draw a bee once.
 """
 
 from collections.abc import Sequence

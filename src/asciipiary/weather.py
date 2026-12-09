@@ -29,10 +29,10 @@ class Weather:
     sun: bool = True  # whether the sun and moon show through
     rain: float = 0.0  # raindrops per column per second
     snow: float = 0.0  # snowflakes per column per second
-    wind: float = 0.0  # cells per second, blowing right: pushes clouds, rain, snow and flying birds
+    wind: float = 0.0  # cells per second, blowing right: pushes clouds, rain, snow and flying bees
     fog: float = 0.0  # 0 (none) to 1 (pea soup)
     lightning: float = 0.0  # strikes per second
-    activity: float = 1.0  # how often birds turn up, compared with a fine day
+    activity: float = 1.0  # how often bees turn up, compared with a fine day
     minutes: tuple[float, float] = (1.5, 4.0)  # how long it lasts before it may change (random mode)
 
 
@@ -181,7 +181,7 @@ class WeatherSystem:
     # ---- per frame ----------------------------------------------------------
 
     def update(self, dt: float) -> bool:
-        """Move the weather along. Returns True when thunder rolls (which scares birds)."""
+        """Move the weather along. Returns True when thunder rolls (which scares bees)."""
         reading = self.live.kind if self.live is not None and self.following else None
         if reading is not None:
             if reading != self.current.name and (weather := by_name(reading)):

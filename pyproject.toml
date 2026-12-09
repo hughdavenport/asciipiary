@@ -1,14 +1,14 @@
 [project]
-name = "asciiviary"
+name = "asciipiary"
 version = "1.0.2"
-description = "A New Zealand bird scene for your terminal: birds fly in, perch, sing, and scatter, through weather, day and night."
+description = "A New Zealand bee scene for your terminal: bees fly in, perch, sing, and scatter, through weather, day and night."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [
     { name = "Hugh Davenport", email = "hugh@davenport.net.nz" }
 ]
-keywords = ["ascii", "terminal", "curses", "birds", "screensaver", "new zealand", "asciiquarium"]
+keywords = ["ascii", "terminal", "curses", "bees", "screensaver", "new zealand", "asciiquarium"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console :: Curses",
@@ -24,12 +24,12 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/hughdavenport/asciiviary"
-Source = "https://github.com/hughdavenport/asciiviary"
-Issues = "https://github.com/hughdavenport/asciiviary/issues"
+Homepage = "https://github.com/hughdavenport/asciipiary"
+Source = "https://github.com/hughdavenport/asciipiary"
+Issues = "https://github.com/hughdavenport/asciipiary/issues"
 
 [project.scripts]
-asciiviary = "asciiviary.__main__:main"
+asciipiary = "asciipiary.__main__:main"
 
 [dependency-groups]
 dev = [

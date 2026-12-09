@@ -2,10 +2,10 @@ import random
 
 import pytest
 
-from asciiviary.canvas import Canvas
-from asciiviary.scene import Scene
-from asciiviary.weather import KINDS, Weather, WeatherSystem, by_name
-from asciiviary.world import LEAVING, PERCHED, World
+from asciipiary.canvas import Canvas
+from asciipiary.scene import Scene
+from asciipiary.weather import KINDS, Weather, WeatherSystem, by_name
+from asciipiary.world import LEAVING, PERCHED, World
 
 from .conftest import make_species, run
 
@@ -103,34 +103,34 @@ def test_fog_hangs_over_the_landscape() -> None:
     assert sum(c.row(y).count(":") + c.row(y).count("~") for y in range(30)) > 50
 
 
-def test_wind_pushes_flying_birds_downwind() -> None:
+def test_wind_pushes_flying_bees_downwind() -> None:
     xs = {}
     for name in ("clear", "windy"):
         world = World(scene(), rng=random.Random(4), autospawn=False, weather=name)
-        bird = world.spawn(make_species(perches_on=frozenset()))[0]
-        bird.x, bird.y, bird.target = 50.0, 10.0, (50.0, 10.0 - 1000)  # flying straight up
+        bee = world.spawn(make_species(perches_on=frozenset()))[0]
+        bee.x, bee.y, bee.target = 50.0, 10.0, (50.0, 10.0 - 1000)  # flying straight up
         world.update(1.0)
-        xs[name] = bird.x
+        xs[name] = bee.x
     assert by_name("windy") is not None and by_name("windy").wind > 0  # type: ignore[union-attr]
     assert xs["windy"] > xs["clear"]
 
 
 def test_lightning_flashes_and_the_thunder_scatters_everyone() -> None:
     world = World(scene(), rng=random.Random(4), autospawn=False, weather="clear")
-    birds = [world.spawn(make_species(timid=False))[0] for _ in range(3)]
+    bees = [world.spawn(make_species(timid=False))[0] for _ in range(3)]
     run(world, 10)
-    assert all(b.state == PERCHED for b in birds)
+    assert all(b.state == PERCHED for b in bees)
     world.weather.set("storm")
     world.weather.strike()
     assert world.weather.flashing
     run(world, 2)
-    assert all(b.state == LEAVING for b in birds)
+    assert all(b.state == LEAVING for b in bees)
     assert any("BOOM" in c.text for c in world.calls)
 
 
 def arrivals_in(weather: str) -> int:
-    """How many times birds turn up over five minutes of this weather."""
-    world = World(scene(), rng=random.Random(8), autospawn=True, weather=weather, max_birds=1000)
+    """How many times bees turn up over five minutes of this weather."""
+    world = World(scene(), rng=random.Random(8), autospawn=True, weather=weather, max_bees=1000)
     original = world.spawn_random
     count = 0
 
@@ -152,8 +152,8 @@ def test_bad_weather_means_fewer_visitors() -> None:
 @pytest.mark.parametrize("phase", ["day", "dusk", "night"])
 def test_clouds_stand_out_against_the_sky(name: str, phase: str) -> None:
     """Their colour must differ clearly from the sky's, once the light's been applied."""
-    from asciiviary.palette import PALETTE
-    from asciiviary.sky import shade, sky_colour
+    from asciipiary.palette import PALETTE
+    from asciipiary.sky import shade, sky_colour
 
     ws = system(name)
     ws._fill_clouds(anywhere=True)
@@ -170,7 +170,7 @@ def test_clouds_stand_out_against_the_sky(name: str, phase: str) -> None:
         r, g, b = ((n - 16) // 36, ((n - 16) // 6) % 6, (n - 16) % 6)
         return (0.3 * r + 0.59 * g + 0.11 * b) / 5
 
-    from asciiviary.palette import NAMES
+    from asciipiary.palette import NAMES
 
     sky = luminance(sky_colour(phase, ws, 0.3))
     for x, y in cells:
@@ -183,7 +183,7 @@ def test_weather_is_a_dataclass_you_can_add_to() -> None:
 
 
 def test_upwind_rain_isnt_lost_before_it_reaches_the_screen() -> None:
-    from asciiviary.weather import Drop
+    from asciipiary.weather import Drop
 
     tall = Scene(100, 60, utf8=False, rng=random.Random(3))
     ws = WeatherSystem(tall, random.Random(1), fixed="storm")

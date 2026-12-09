@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from asciiviary.daylight import Clock, phase_of
+from asciipiary.daylight import Clock, phase_of
 
 
 @pytest.mark.parametrize(
@@ -189,7 +189,7 @@ def test_a_location_far_from_your_own_timezone_still_has_days_and_nights() -> No
 
 
 def test_t_reaches_dawn_even_when_dawn_starts_before_midnight() -> None:
-    from asciiviary.daylight import starts_for
+    from asciipiary.daylight import starts_for
 
     clock = Clock(mode="cycle", hour=22.5)
     clock.sun = (0.5, 21.5)

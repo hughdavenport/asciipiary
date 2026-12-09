@@ -1,6 +1,6 @@
 """Keys, the help window, the status line, and the curses loop.
 
-Aviary holds all the state and renders to a Canvas, so it can be tested
+Apiary holds all the state and renders to a Canvas, so it can be tested
 without a terminal. run() is the thin curses layer around it.
 """
 
@@ -25,15 +25,15 @@ if TYPE_CHECKING:
     from .live import LiveWeather
 
 ESC = 27
-SPEEDS = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0]  # how fast the birds go
+SPEEDS = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0]  # how fast the bees go
 # How fast the day goes, as multiples of real time: 144 is a ten-minute day, 720 a two-minute one.
 MOON_SHOWS = [*PHASES, "supermoon", "blue moon"]  # what o steps through, before going back to the real moon
 TIME_RATES = [1.0, 3.0, 10.0, 30.0, 60.0, 144.0, 288.0, 720.0]
-BIRD_KEYS = "1234567890"  # the current scene's birds, in the order its habitat lists them
+BEE_KEYS = "1234567890"  # the current scene's bees, in the order its habitat lists them
 
 # (keys as shown, what they do). Letters work in either case.
 CONTROLS = [
-    ("r", "a random bird"),
+    ("r", "a random bee"),
     ("s", "next scene"),
     ("w", "next weather (stays put)"),
     ("a", "random weather again"),
@@ -43,11 +43,11 @@ CONTROLS = [
     ("c", "chorus: everyone sings"),
     ("x", "clear the sky"),
     ("m", "mute/show calls"),
-    ("l", "list the birds here now"),
+    ("l", "list the bees here now"),
     ("b", "show/hide the status bar"),
     ("k", "sky colours on/off"),
     ("u", "ASCII / UTF-8"),
-    ("+ -", "birds faster / slower"),
+    ("+ -", "bees faster / slower"),
     ("[ ]", "time of day slower / faster"),
     ("p", "pause"),
     ("? F1", "this help (Esc closes)"),
@@ -55,7 +55,7 @@ CONTROLS = [
 ]
 
 
-class Aviary:
+class Apiary:
     def __init__(
         self,
         width: int,
@@ -63,7 +63,7 @@ class Aviary:
         seed: int | None = None,
         utf8: bool = False,
         autospawn: bool = True,
-        max_birds: int = 20,
+        max_bees: int = 20,
         show_calls: bool = True,
         habitat: str = "meadow",
         weather: str = "random",
@@ -84,7 +84,7 @@ class Aviary:
         self.width, self.height = width, height
         self.paused = False
         self.show_help = False
-        # The list of birds in the scene: on by default for the screensaver, or as asked.
+        # The list of bees in the scene: on by default for the screensaver, or as asked.
         self.show_here = screensaver is not None if show_list is None else show_list
         self.speed_index = SPEEDS.index(1.0)
         self.screensaver = screensaver
@@ -99,7 +99,7 @@ class Aviary:
             self._make_scene(),
             rng=self.rng,
             autospawn=autospawn,
-            max_birds=max_birds,
+            max_bees=max_bees,
             utf8=utf8,
             weather=weather,
             time=time,
@@ -130,7 +130,7 @@ class Aviary:
     def next_scene(self) -> None:
         i = HABITATS.index(self.habitat)
         self.habitat = HABITATS[(i + 1) % len(HABITATS)]
-        self.world.clear()  # a new place: the old scene's birds don't come too
+        self.world.clear()  # a new place: the old scene's bees don't come too
         self.world.set_scene(self._make_scene())
 
     def handle_key(self, key: int) -> bool:
@@ -148,11 +148,11 @@ class Aviary:
         world = self.world
         if ch == "q":
             return False
-        elif ch in BIRD_KEYS:
-            birds = self.available()
-            i = BIRD_KEYS.index(ch)
-            if i < len(birds):
-                world.spawn(birds[i])
+        elif ch in BEE_KEYS:
+            bees = self.available()
+            i = BEE_KEYS.index(ch)
+            if i < len(bees):
+                world.spawn(bees[i])
         elif ch == "s":
             self.next_scene()
         elif ch == "w":
@@ -208,15 +208,15 @@ class Aviary:
         return self.world.clock.moon()
 
     def available(self) -> list[Species]:
-        """The scene's birds that are about at this time of day, in the order of the 1-9,0 keys."""
+        """The scene's bees that are about at this time of day, in the order of the 1-9,0 keys."""
         phase = self.world.clock.phase
-        birds = (by_name(name) for name, _ in self.habitat.birds)
-        return [s for s in birds if s is not None and phase in s.active][: len(BIRD_KEYS)]
+        bees = (by_name(name) for name, _ in self.habitat.bees)
+        return [s for s in bees if s is not None and phase in s.active][: len(BEE_KEYS)]
 
     def tick(self, dt: float) -> None:
         if self.paused:
             return
-        self.world.update(dt * self.speed, clock_dt=dt)  # bird speed doesn't hurry the day
+        self.world.update(dt * self.speed, clock_dt=dt)  # bee speed doesn't hurry the day
         if self.screensaver:
             self.until_shuffle -= dt
             if self.until_shuffle <= 0:
@@ -231,7 +231,7 @@ class Aviary:
         """
         rng, world = self.rng, self.world
         self.habitat = rng.choice([h for h in HABITATS if h is not self.habitat] or HABITATS)
-        world.clear()  # a new place: the old scene's birds don't come too
+        world.clear()  # a new place: the old scene's bees don't come too
         world.set_scene(self._make_scene())
         if not world.weather.following:
             odds = self.habitat.weather or {"clear": 1.0}
@@ -266,7 +266,7 @@ class Aviary:
         world.draw(canvas)
         if self.show_help:
             lines = help_lines(self.habitat, self.available(), world.clock.phase, self.utf8)
-            draw_box(canvas, "asciiviary keys", lines, self.utf8)
+            draw_box(canvas, "asciipiary keys", lines, self.utf8)
         elif self.show_here:
             title = f"about in the {self.habitat.name}"
             draw_box(canvas, title, here_lines(world, self.utf8), self.utf8, corner=True)
@@ -275,16 +275,16 @@ class Aviary:
     def status(self) -> str:
         if not self.show_bar:
             return ""
-        n = len(self.world.about())  # every bird on screen, as the l list counts them
+        n = len(self.world.about())  # every bee on screen, as the l list counts them
         sep = " · " if self.utf8 else " | "
         weather = self.world.weather
         parts = [
-            "asciiviary",
+            "asciipiary",
             self.habitat.name,
             self.world.clock.label(self.utf8),
             *([self.moon().name] if self.world.clock.phase == "night" else []),
             weather.label(),
-            f"{n} bird{'' if n == 1 else 's'}",
+            f"{n} bee{'' if n == 1 else 's'}",
         ]
         if self.screensaver:
             parts.append(f"screensaver, next in {max(0, round(self.until_shuffle))}s")
@@ -298,10 +298,10 @@ class Aviary:
         return (" " + sep.join(parts))[: self.width - 1]
 
 
-def help_lines(habitat: Habitat, birds: list[Species], phase: str, utf8: bool = False) -> list[str]:
+def help_lines(habitat: Habitat, bees: list[Species], phase: str, utf8: bool = False) -> list[str]:
     when = {"day": "by day", "night": "at night"}.get(phase, f"at {phase}")
-    lines = [f"Birds about {when} in the {habitat.name}:"]
-    for key, species in zip(BIRD_KEYS, birds, strict=False):
+    lines = [f"Bees about {when} in the {habitat.name}:"]
+    for key, species in zip(BEE_KEYS, bees, strict=False):
         notes = []
         if species.flock[1] > 1:
             notes.append("flock")
@@ -425,7 +425,7 @@ def run(screen: "curses.window", /, fps: float, **options: object) -> None:
     screen.timeout(int(1000 / fps))
     painter = Painter()
     height, width = screen.getmaxyx()
-    app = Aviary(width, height, **options)  # type: ignore[arg-type]
+    app = Apiary(width, height, **options)  # type: ignore[arg-type]
     last = time.monotonic()
     while True:
         key = screen.getch()

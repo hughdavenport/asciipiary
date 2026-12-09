@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from asciiviary.solar import parse_location, sun_times
+from asciipiary.solar import parse_location, sun_times
 
 LONDON = (51.48, 0.0)
 SYDNEY = (-33.87, 151.21)

@@ -4,7 +4,7 @@ A build function lays out the landscape using the pieces on Scene (hills,
 ground, water, trees, rocks, wire, ...). `s.compact` is True on small
 terminals: draw a cut-down version instead of cramming everything in.
 
-`birds` lists who visits, in the order of the 1-9,0 keys, with how common
+`bees` lists who visits, in the order of the 1-9,0 keys, with how common
 each is. `weather` is how likely each kind of weather is here.
 """
 
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 class Habitat:
     name: str
     build: "Callable[[Scene], None]"
-    birds: tuple[tuple[str, float], ...]
+    bees: tuple[tuple[str, float], ...]
     weather: dict[str, float] = field(default_factory=dict)
 
 
@@ -98,7 +98,7 @@ HABITATS: list[Habitat] = [
     Habitat(
         "meadow",
         meadow,
-        birds=(
+        bees=(
             ("sparrow", 3.0),
             ("fantail", 1.5),
             ("tui", 1.5),
@@ -116,7 +116,7 @@ HABITATS: list[Habitat] = [
     Habitat(
         "coast",
         coast,
-        birds=(
+        bees=(
             ("red-billed gull", 3.0),
             ("black-backed gull", 1.5),
             ("oystercatcher", 1.5),
@@ -134,9 +134,9 @@ HABITATS: list[Habitat] = [
     Habitat(
         "bush",
         bush,
-        birds=(
+        bees=(
             ("tui", 2.0),
-            ("bellbird", 2.0),
+            ("bellbee", 2.0),
             ("kereru", 1.5),
             ("fantail", 2.0),
             ("tomtit", 1.5),
@@ -151,7 +151,7 @@ HABITATS: list[Habitat] = [
     Habitat(
         "wetland",
         wetland,
-        birds=(
+        bees=(
             ("duck", 3.0),
             ("black swan", 1.5),
             ("pukeko", 1.5),
@@ -169,7 +169,7 @@ HABITATS: list[Habitat] = [
     Habitat(
         "alpine",
         alpine,
-        birds=(
+        bees=(
             ("kea", 2.5),
             ("rock wren", 1.5),
             ("pipit", 1.5),

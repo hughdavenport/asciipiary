@@ -1,4 +1,4 @@
-from asciiviary.sprites import mirror, size
+from asciipiary.sprites import mirror, size
 
 
 def test_mirror_reverses_and_swaps_directional_chars() -> None:

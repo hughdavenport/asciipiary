@@ -3,9 +3,9 @@ from collections import defaultdict
 
 import pytest
 
-from asciiviary.canvas import Canvas
-from asciiviary.habitats import HABITATS, Habitat
-from asciiviary.scene import Scene
+from asciipiary.canvas import Canvas
+from asciipiary.habitats import HABITATS, Habitat
+from asciipiary.scene import Scene
 
 
 @pytest.mark.parametrize("utf8", [False, True])
@@ -31,7 +31,7 @@ def test_wide_terminal_has_a_pond() -> None:
     assert any(p.kind == "water" for p in scene.perches)
 
 
-def test_perches_in_a_group_leave_room_for_a_bird() -> None:
+def test_perches_in_a_group_leave_room_for_a_bee() -> None:
     scene = Scene(160, 40, utf8=False, rng=random.Random(7))
     groups: dict[str, list[tuple[int, int]]] = defaultdict(list)
     for p in scene.perches:

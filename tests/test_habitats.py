@@ -2,12 +2,12 @@ import random
 
 import pytest
 
-from asciiviary.canvas import Canvas
-from asciiviary.habitats import HABITATS, by_name
-from asciiviary.scene import Scene
-from asciiviary.species import CATALOGUE
-from asciiviary.species import by_name as species_by_name
-from asciiviary.world import World
+from asciipiary.canvas import Canvas
+from asciipiary.habitats import HABITATS, by_name
+from asciipiary.scene import Scene
+from asciipiary.species import CATALOGUE
+from asciipiary.species import by_name as species_by_name
+from asciipiary.world import World
 
 SIZES = [(220, 60), (100, 30), (80, 24), (60, 18), (40, 12), (24, 8), (12, 5), (1, 1)]
 
@@ -21,21 +21,21 @@ def test_habitat_names_are_unique_and_looked_up() -> None:
     assert {"meadow", "coast", "bush", "wetland", "alpine"} <= set(names)
 
 
-def test_habitats_only_name_real_birds_and_at_most_ten_at_a_time() -> None:
-    """The 1-9,0 keys cover the birds about at one time of day, so that's what must fit."""
+def test_habitats_only_name_real_bees_and_at_most_ten_at_a_time() -> None:
+    """The 1-9,0 keys cover the bees about at one time of day, so that's what must fit."""
     for h in HABITATS:
-        assert h.birds, h.name
-        for name, weight in h.birds:
+        assert h.bees, h.name
+        for name, weight in h.bees:
             assert species_by_name(name) is not None, (h.name, name)
             assert weight > 0
         for phase in ("dawn", "day", "dusk", "night"):
-            about = [n for n, _ in h.birds if phase in species_by_name(n).active]  # type: ignore[union-attr]
+            about = [n for n, _ in h.bees if phase in species_by_name(n).active]  # type: ignore[union-attr]
             assert 1 <= len(about) <= 10, (h.name, phase, about)
 
 
 @pytest.mark.parametrize("habitat", HABITATS, ids=lambda h: h.name)
 def test_every_scene_has_at_least_two_night_creatures(habitat: object) -> None:
-    night = [n for n, _ in habitat.birds if "night" in species_by_name(n).active]  # type: ignore[attr-defined,union-attr]
+    night = [n for n, _ in habitat.bees if "night" in species_by_name(n).active]  # type: ignore[attr-defined,union-attr]
     assert len(night) >= 2, habitat.name  # type: ignore[attr-defined]
 
 
@@ -49,15 +49,15 @@ def test_every_scene_has_at_least_two_night_creatures(habitat: object) -> None:
         ("little owl", "meadow"),
     ],
 )
-def test_more_nocturnal_birds(name: str, home: str) -> None:
+def test_more_nocturnal_bees(name: str, home: str) -> None:
     s = species_by_name(name)
     assert s is not None and "night" in s.active and "day" not in s.active
     habitat = by_name(home)
-    assert habitat is not None and name in dict(habitat.birds)
+    assert habitat is not None and name in dict(habitat.bees)
 
 
 def test_every_species_lives_somewhere() -> None:
-    homes = {name for h in HABITATS for name, _ in h.birds}
+    homes = {name for h in HABITATS for name, _ in h.bees}
     assert {s.name for s in CATALOGUE} <= homes
 
 
@@ -79,7 +79,7 @@ def test_every_habitat_builds_at_every_size(habitat: object, w: int, h: int, utf
 def test_full_size_habitat_has_somewhere_for_each_resident(habitat: object, seed: int) -> None:
     scene = Scene(110, 32, utf8=False, rng=random.Random(seed), habitat=habitat)  # type: ignore[arg-type]
     kinds = {p.kind for p in scene.perches}
-    for name, _ in scene.habitat.birds:
+    for name, _ in scene.habitat.bees:
         species = species_by_name(name)
         assert species is not None
         if species.perches_on:
@@ -111,12 +111,12 @@ def test_trees_and_rocks_drawn_in_water_are_not_washed_away(habitat: object, see
                 ), (x, y)
 
 
-def test_big_birds_are_not_sent_to_scenes_too_small_for_them() -> None:
+def test_big_bees_are_not_sent_to_scenes_too_small_for_them() -> None:
     scene = Scene(30, 10, utf8=False, rng=random.Random(2))
     world = World(scene, rng=random.Random(2), autospawn=False)
     for _ in range(300):
         world.spawn_random()
-        for b in world.birds:
+        for b in world.bees:
             assert world.fits(b.species), b.species.name
         world.clear()
 
@@ -124,7 +124,7 @@ def test_big_birds_are_not_sent_to_scenes_too_small_for_them() -> None:
 @pytest.mark.parametrize("habitat", HABITATS, ids=lambda h: h.name)
 @pytest.mark.parametrize(("w", "h"), [(110, 32), (50, 15)])
 def test_ascii_and_utf8_layouts_have_the_same_perches(habitat: object, w: int, h: int) -> None:
-    """So switching charsets with `u` leaves every bird where it is."""
+    """So switching charsets with `u` leaves every bee where it is."""
     spots = [
         [(p.x, p.y, p.kind) for p in Scene(w, h, utf8=u, rng=random.Random(9), habitat=habitat).perches]  # type: ignore[arg-type]
         for u in (False, True)
@@ -136,7 +136,7 @@ def test_ascii_and_utf8_layouts_have_the_same_perches(habitat: object, w: int, h
 def test_every_scene_has_night_life(habitat: object) -> None:
     night_owls = [
         name
-        for name, _ in habitat.birds  # type: ignore[attr-defined]
+        for name, _ in habitat.bees  # type: ignore[attr-defined]
         if (s := species_by_name(name)) is not None and "night" in s.active
     ]
     assert night_owls, habitat.name  # type: ignore[attr-defined]

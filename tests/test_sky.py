@@ -2,14 +2,14 @@ import random
 
 import pytest
 
-from asciiviary.canvas import Canvas
-from asciiviary.daylight import Clock
-from asciiviary.moon import PHASES, Moon
-from asciiviary.palette import color
-from asciiviary.scene import Scene
-from asciiviary.sky import draw_sky, shade
-from asciiviary.species import NIGHT
-from asciiviary.weather import WeatherSystem
+from asciipiary.canvas import Canvas
+from asciipiary.daylight import Clock
+from asciipiary.moon import PHASES, Moon
+from asciipiary.palette import color
+from asciipiary.scene import Scene
+from asciipiary.sky import draw_sky, shade
+from asciipiary.species import NIGHT
+from asciipiary.weather import WeatherSystem
 
 
 def sky_at(hour: float, weather: str = "clear") -> Canvas:
@@ -145,8 +145,8 @@ def test_the_suns_arc_follows_real_sunrise_and_sunset() -> None:
 
 
 def sky_colours(hour: float, weather: str = "clear", habitat: str = "meadow") -> tuple[Canvas, Scene]:
-    from asciiviary.habitats import by_name
-    from asciiviary.sky import paint_sky
+    from asciipiary.habitats import by_name
+    from asciipiary.sky import paint_sky
 
     scene = Scene(100, 30, utf8=False, rng=random.Random(3), habitat=by_name(habitat))
     ws = WeatherSystem(scene, random.Random(1), fixed=weather)
@@ -183,8 +183,8 @@ def test_dusk_glows_near_the_horizon() -> None:
 def test_overcast_skies_are_grey_and_lightning_lights_them_up() -> None:
     rain, _ = sky_colours(12.0, "rain")
     assert rain.bg_at(50, 0) == color("sky grey")
-    from asciiviary.habitats import by_name
-    from asciiviary.sky import paint_sky
+    from asciipiary.habitats import by_name
+    from asciipiary.sky import paint_sky
 
     scene = Scene(100, 30, utf8=False, rng=random.Random(3), habitat=by_name("meadow"))
     ws = WeatherSystem(scene, random.Random(1), fixed="storm")
@@ -315,7 +315,7 @@ def test_a_new_moon_in_the_joke_is_a_black_disc_with_a_star() -> None:
 
 
 def test_clouds_hide_the_sun_behind_them() -> None:
-    from asciiviary.weather import CLOUDS, Cloud
+    from asciipiary.weather import CLOUDS, Cloud
 
     scene = Scene(100, 30, utf8=False, rng=random.Random(3))
     clock = Clock(mode="fixed", hour=12.0)
@@ -339,7 +339,7 @@ def test_clouds_hide_the_sun_behind_them() -> None:
 
 
 def test_the_sky_reaches_down_behind_the_ridge() -> None:
-    from asciiviary.sky import paint_sky
+    from asciipiary.sky import paint_sky
 
     scene = Scene(100, 30, utf8=True, rng=random.Random(3))
     c = Canvas(100, 30)
@@ -349,7 +349,7 @@ def test_the_sky_reaches_down_behind_the_ridge() -> None:
 
 
 def test_sky_bands_are_level_across_the_hills() -> None:
-    from asciiviary.sky import paint_sky
+    from asciipiary.sky import paint_sky
 
     scene = Scene(120, 30, utf8=False, rng=random.Random(3))
     c = Canvas(120, 30)
@@ -359,7 +359,7 @@ def test_sky_bands_are_level_across_the_hills() -> None:
 
 
 def test_only_a_full_moon_is_drawn_bigger() -> None:
-    from asciiviary.sky import MOON_DISC, moon_sprite
+    from asciipiary.sky import MOON_DISC, moon_sprite
 
     quarter = Moon(age=Moon.showing("last quarter").age, super=True)
     assert len(moon_sprite(quarter, south=True, utf8=False)[0]) == len(MOON_DISC)

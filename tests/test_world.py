@@ -1,6 +1,6 @@
-from asciiviary.canvas import Canvas
-from asciiviary.scene import Scene
-from asciiviary.world import ARRIVING, LEAVING, PERCHED, World
+from asciipiary.canvas import Canvas
+from asciipiary.scene import Scene
+from asciipiary.world import ARRIVING, LEAVING, PERCHED, World
 
 from .conftest import make_species, run
 
@@ -11,40 +11,40 @@ def perches_of(scene: Scene, kind: str) -> list:  # type: ignore[type-arg]
     return [p for p in scene.perches if p.kind == kind]
 
 
-def test_spawned_bird_starts_offscreen_and_lands_on_a_perch(world: World) -> None:
-    bird = world.spawn(make_species())[0]
-    assert bird.state == ARRIVING
-    assert bird.x < 0 or bird.x >= world.scene.width
+def test_spawned_bee_starts_offscreen_and_lands_on_a_perch(world: World) -> None:
+    bee = world.spawn(make_species())[0]
+    assert bee.state == ARRIVING
+    assert bee.x < 0 or bee.x >= world.scene.width
     run(world, 20)
-    assert bird.state == PERCHED
-    assert bird.perch is not None
-    assert bird.perch.kind in {"tree", "wire"}
-    assert (round(bird.x), round(bird.y)) == (bird.perch.x, bird.perch.y)
+    assert bee.state == PERCHED
+    assert bee.perch is not None
+    assert bee.perch.kind in {"tree", "wire"}
+    assert (round(bee.x), round(bee.y)) == (bee.perch.x, bee.perch.y)
 
 
-def test_two_birds_never_share_a_perch(world: World) -> None:
-    birds = [world.spawn(make_species())[0] for _ in range(10)]
-    perches = [b.perch for b in birds]
+def test_two_bees_never_share_a_perch(world: World) -> None:
+    bees = [world.spawn(make_species())[0] for _ in range(10)]
+    perches = [b.perch for b in bees]
     assert None not in perches
     assert len({id(p) for p in perches}) == len(perches)
 
 
-def test_bird_leaves_after_its_stay_and_is_removed(world: World) -> None:
-    bird = world.spawn(make_species(stay=(2.0, 2.0)))[0]
+def test_bee_leaves_after_its_stay_and_is_removed(world: World) -> None:
+    bee = world.spawn(make_species(stay=(2.0, 2.0)))[0]
     run(world, 20)
-    assert bird.state == LEAVING
+    assert bee.state == LEAVING
     run(world, 40)
-    assert bird not in world.birds
+    assert bee not in world.bees
 
 
-def test_bird_with_nowhere_to_land_flies_straight_through(world: World) -> None:
-    bird = world.spawn(make_species(perches_on=frozenset()))[0]
-    assert bird.perch is None
+def test_bee_with_nowhere_to_land_flies_straight_through(world: World) -> None:
+    bee = world.spawn(make_species(perches_on=frozenset()))[0]
+    assert bee.perch is None
     run(world, 30)
-    assert bird not in world.birds
+    assert bee not in world.bees
 
 
-def test_predator_overhead_scares_off_timid_birds(world: World) -> None:
+def test_predator_overhead_scares_off_timid_bees(world: World) -> None:
     small = [world.spawn(make_species())[0] for _ in range(3)]
     brave = world.spawn(make_species(name="brave", timid=False))[0]
     run(world, SETTLE)
@@ -55,7 +55,7 @@ def test_predator_overhead_scares_off_timid_birds(world: World) -> None:
     assert brave.state == PERCHED
 
 
-def test_bossy_bird_landing_scatters_other_species_on_the_same_tree(world: World) -> None:
+def test_bossy_bee_landing_scatters_other_species_on_the_same_tree(world: World) -> None:
     trees = perches_of(world.scene, "tree")
     biggest = max({p.group for p in trees}, key=lambda g: sum(p.group == g for p in trees))
     tree = [p for p in trees if p.group == biggest]
@@ -86,13 +86,13 @@ def test_flock_arrives_together_and_leaves_together(world: World) -> None:
 
 
 def test_startle_sends_everyone_away(world: World) -> None:
-    birds = [world.spawn(make_species())[0] for _ in range(4)]
+    bees = [world.spawn(make_species())[0] for _ in range(4)]
     run(world, SETTLE)
     world.startle()
-    assert all(b.state == LEAVING for b in birds)
+    assert all(b.state == LEAVING for b in bees)
 
 
-def test_chorus_makes_every_perched_bird_call(world: World) -> None:
+def test_chorus_makes_every_perched_bee_call(world: World) -> None:
     for _ in range(4):
         world.spawn(make_species(calls=("~la~",)))
     run(world, SETTLE)
@@ -122,50 +122,50 @@ def test_utf8_calls_use_music_notes(scene: Scene) -> None:
     assert world.calls[0].text == "♪la♪"
 
 
-def test_birds_are_drawn_standing_on_their_perch(world: World) -> None:
-    bird = world.spawn(make_species(perch=[["(o>"]]))[0]
+def test_bees_are_drawn_standing_on_their_perch(world: World) -> None:
+    bee = world.spawn(make_species(perch=[["(o>"]]))[0]
     run(world, 20)
-    assert bird.perch is not None
+    assert bee.perch is not None
     canvas = Canvas(world.scene.width, world.scene.height)
     world.draw(canvas)
-    row = canvas.row(bird.perch.y - 1)
+    row = canvas.row(bee.perch.y - 1)
     assert "(o>" in row or "<o)" in row
 
 
 def test_autospawn_keeps_the_sky_busy(scene: Scene) -> None:
     import random
 
-    world = World(scene, rng=random.Random(9), autospawn=True, max_birds=12)
+    world = World(scene, rng=random.Random(9), autospawn=True, max_bees=12)
     seen = 0
     for _ in range(600):
         world.update(0.1)
-        seen = max(seen, len(world.birds))
+        seen = max(seen, len(world.bees))
     assert seen > 0
     assert seen <= 12 + 12  # one flock may overshoot the cap by its own size
 
 
-def test_resizing_sends_stranded_birds_away(world: World) -> None:
+def test_resizing_sends_stranded_bees_away(world: World) -> None:
     import random
 
-    bird = world.spawn(make_species())[0]
+    bee = world.spawn(make_species())[0]
     run(world, 20)
     world.set_scene(Scene(30, 10, utf8=False, rng=random.Random(2)))
-    assert bird.state == LEAVING
-    assert bird.perch is None
+    assert bee.state == LEAVING
+    assert bee.perch is None
 
 
-def test_new_scene_with_the_same_perches_keeps_birds_where_they_are(world: World) -> None:
+def test_new_scene_with_the_same_perches_keeps_bees_where_they_are(world: World) -> None:
     import random
 
-    birds = [world.spawn(make_species())[0] for _ in range(3)]
+    bees = [world.spawn(make_species())[0] for _ in range(3)]
     run(world, 20)
     twin = Scene(world.scene.width, world.scene.height, utf8=True, rng=random.Random(1234))
     world.set_scene(twin)
-    assert all(b.state == PERCHED for b in birds)
-    assert all(b.perch in twin.perches and b.perch.occupant is b for b in birds)
+    assert all(b.state == PERCHED for b in bees)
+    assert all(b.perch in twin.perches and b.perch.occupant is b for b in bees)
 
 
-def test_flightless_birds_walk_in_along_the_ground(world: World) -> None:
+def test_flightless_bees_walk_in_along_the_ground(world: World) -> None:
     walker = world.spawn(make_species(flightless=True, perches_on=frozenset({"ground"}), speed=10.0))[0]
     assert walker.perch is not None
     ys = set()
@@ -182,24 +182,24 @@ def test_flightless_birds_walk_in_along_the_ground(world: World) -> None:
 
 
 def test_landing_call_is_said_on_touchdown(world: World) -> None:
-    bird = world.spawn(make_species(landing_call="*SPLOOSH*"))[0]
+    bee = world.spawn(make_species(landing_call="*SPLOOSH*"))[0]
     for _ in range(200):
         world.update(0.1)
-        if bird.state == PERCHED:
+        if bee.state == PERCHED:
             break
     assert [c.text for c in world.calls] == ["*SPLOOSH*"]
 
 
 def test_paint_masks_colour_each_cell(world: World) -> None:
-    from asciiviary.palette import color
+    from asciipiary.palette import color
 
-    bird = world.spawn(make_species(color="leaf", perch=[["(##)"]], perch_paint=[".ww."], chattiness=0.0))[0]
+    bee = world.spawn(make_species(color="leaf", perch=[["(##)"]], perch_paint=[".ww."], chattiness=0.0))[0]
     run(world, 20)
-    assert bird.state == PERCHED and bird.perch is not None
+    assert bee.state == PERCHED and bee.perch is not None
     canvas = Canvas(world.scene.width, world.scene.height)
     world.draw(canvas)
-    y = bird.perch.y - 1
-    x = bird.perch.x - 2
+    y = bee.perch.y - 1
+    x = bee.perch.x - 2
     assert canvas.row(y)[x : x + 4] in ("(##)", ")##(")
     assert [canvas.color_at(x + i, y) for i in range(4)] == [
         color("leaf"),
@@ -209,45 +209,45 @@ def test_paint_masks_colour_each_cell(world: World) -> None:
     ]
 
 
-def test_random_birds_come_from_the_habitat(world: World) -> None:
-    residents = {name for name, _ in world.scene.habitat.birds}
+def test_random_bees_come_from_the_habitat(world: World) -> None:
+    residents = {name for name, _ in world.scene.habitat.bees}
     for _ in range(100):
         world.spawn_random()
-    assert {b.species.name for b in world.birds} <= residents
+    assert {b.species.name for b in world.bees} <= residents
 
 
-def test_only_night_birds_turn_up_at_night() -> None:
+def test_only_night_bees_turn_up_at_night() -> None:
     import random
 
-    from asciiviary.habitats import by_name
-    from asciiviary.species import by_name as species_by_name
+    from asciipiary.habitats import by_name
+    from asciipiary.species import by_name as species_by_name
 
     bush = Scene(110, 32, utf8=False, rng=random.Random(1), habitat=by_name("bush"))
     world = World(bush, rng=random.Random(2), autospawn=False, time="night")
     for _ in range(200):
         world.spawn_random()
-    names = {b.species.name for b in world.birds}
+    names = {b.species.name for b in world.bees}
     assert names
     assert all("night" in species_by_name(n).active for n in names)  # type: ignore[union-attr]
 
 
-def test_day_birds_go_to_bed_when_night_falls(world: World) -> None:
-    from asciiviary.daylight import Clock
+def test_day_bees_go_to_bed_when_night_falls(world: World) -> None:
+    from asciipiary.daylight import Clock
 
-    birds = [world.spawn(make_species())[0] for _ in range(4)]
+    bees = [world.spawn(make_species())[0] for _ in range(4)]
     run(world, SETTLE)
-    assert all(b.state == PERCHED for b in birds)
+    assert all(b.state == PERCHED for b in bees)
     world.clock = Clock.from_option("night")
     owl = world.spawn(make_species(name="owl", active=frozenset({"night"})))[0]
     run(world, 40)
-    assert all(b.state == LEAVING or b not in world.birds for b in birds)
+    assert all(b.state == LEAVING or b not in world.bees for b in bees)
     assert owl.state == PERCHED
 
 
 def test_the_dawn_chorus_is_louder_than_the_day() -> None:
     import random
 
-    from asciiviary.daylight import Clock
+    from asciipiary.daylight import Clock
 
     counts = {}
     for phase in ("dawn", "day"):
@@ -275,11 +275,11 @@ def test_walkers_stay_on_the_ground_when_the_terminal_grows(world: World) -> Non
     world.update(0.1)
     bigger = Scene(world.scene.width + 40, world.scene.height + 20, utf8=False, rng=random.Random(5))
     world.set_scene(bigger)
-    for bird in (arriving, leaving):
-        assert bird.y == bigger.ground_y
-        assert bird.target[1] == bigger.ground_y
+    for bee in (arriving, leaving):
+        assert bee.y == bigger.ground_y
+        assert bee.target[1] == bigger.ground_y
     run(world, 2)
-    assert all(b.y == bigger.ground_y for b in (arriving, leaving) if b in world.birds)
+    assert all(b.y == bigger.ground_y for b in (arriving, leaving) if b in world.bees)
 
 
 def test_loopers_cross_back_and_forth_before_leaving(world: World) -> None:
@@ -287,13 +287,13 @@ def test_loopers_cross_back_and_forth_before_leaving(world: World) -> None:
     turns, facing, on_screen_time = 0, bat.facing, 0.0
     for _ in range(600):
         world.update(0.1)
-        if bat not in world.birds:
+        if bat not in world.bees:
             break
         if world.on_screen(bat):
             on_screen_time += 0.1
         if bat.facing != facing:
             turns, facing = turns + 1, bat.facing
-    assert bat not in world.birds
+    assert bat not in world.bees
     assert turns >= 3
 
 
@@ -301,24 +301,24 @@ def test_flutterers_jink_about_more_than_steady_fliers(world: World) -> None:
     steady = world.spawn(make_species(perches_on=frozenset()))[0]
     bat = world.spawn(make_species(perches_on=frozenset(), flutter=2.5))[0]
     spread = {}
-    for bird in (steady, bat):
+    for bee in (steady, bat):
         offsets = []
         for i in range(60):
-            bird.flap = i * 0.37
-            offsets.append(bird.bob())
-        spread[bird] = max(offsets) - min(offsets)
+            bee.flap = i * 0.37
+            offsets.append(bee.bob())
+        spread[bee] = max(offsets) - min(offsets)
     assert spread[bat] > spread[steady] * 2
 
 
 def test_twilight_favours_whoever_s_time_is_coming() -> None:
     import random
 
-    from asciiviary.daylight import Clock
-    from asciiviary.habitats import by_name
+    from asciipiary.daylight import Clock
+    from asciipiary.habitats import by_name
 
     bush = Scene(110, 32, utf8=False, rng=random.Random(1), habitat=by_name("bush"))
     world = World(bush, rng=random.Random(2), autospawn=False)
-    base = dict(bush.habitat.birds)
+    base = dict(bush.habitat.bees)
     for phase, rising, fading in (("dusk", "kiwi", "tui"), ("dawn", "tui", "kiwi")):
         world.clock = Clock.from_option(phase)
         weights = {s.name: w for s, w in world.residents()}

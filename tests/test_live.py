@@ -8,9 +8,9 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from asciiviary.live import MAX_BYTES, LiveWeather, kind_from, read_capped, request_url
-from asciiviary.scene import Scene
-from asciiviary.weather import WeatherSystem
+from asciipiary.live import MAX_BYTES, LiveWeather, kind_from, read_capped, request_url
+from asciipiary.scene import Scene
+from asciipiary.weather import WeatherSystem
 
 SAMPLE = {
     "latitude": 51.5,
@@ -172,7 +172,7 @@ def test_redirects_are_refused_so_the_location_only_goes_to_open_meteo() -> None
     import urllib.response
     from email.message import Message
 
-    from asciiviary.live import opener
+    from asciipiary.live import opener
 
     followed: list[str] = []
 

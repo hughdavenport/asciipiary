@@ -1,6 +1,6 @@
 import pytest
 
-from asciiviary.__main__ import options_from
+from asciipiary.__main__ import options_from
 
 
 def test_defaults_go_nowhere_near_the_network() -> None:
@@ -50,7 +50,7 @@ def test_time_speed() -> None:
     assert (opts["time"], opts["time_speed"]) == ("clock", 3.0)
 
 
-def test_the_birds_list_starts_on_in_live_and_screensaver_modes() -> None:
+def test_the_bees_list_starts_on_in_live_and_screensaver_modes() -> None:
     assert options_from([])["show_list"] is False
     assert options_from(["--live", "--location", "51.48,0"])["show_list"] is True
     assert options_from(["--screensaver"])["show_list"] is True
