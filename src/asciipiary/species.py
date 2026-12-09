@@ -132,7 +132,7 @@ CATALOGUE: list[Species] = [
         chattiness=0.12,
         flock=(1, 3),
         hop_chance=0.7,  # flower to flower to flower
-        recruits=0.5,
+        recruits=0.3,
         flutter=0.9,
     ),
     Species(

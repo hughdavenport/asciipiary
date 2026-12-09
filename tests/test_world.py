@@ -389,3 +389,13 @@ def test_the_dance_respects_the_most_bees_allowed(world: World) -> None:
     bee = world.spawn(dancer, perch=hive)[0]
     _land(world, bee)
     assert world.bees == [bee]
+
+
+def test_nobody_is_sent_out_after_dark(world: World) -> None:
+    from asciipiary.daylight import Clock
+
+    hive, dancer = _dance_floor(world, active=frozenset({"day"}))
+    bee = world.spawn(dancer, perch=hive)[0]
+    world.clock = Clock.from_option("night")
+    _land(world, bee)
+    assert world.bees == [bee]

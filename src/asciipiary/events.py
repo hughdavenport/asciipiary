@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 ALARM = "!!"
 WAGGLE = "*waggle dance*"
-RECRUITS = (1, 3)  # how many hivemates a dance sends out
+RECRUITS = (1, 2)  # how many hivemates a dance sends out
 
 
 def bossy_bee_chases_others_off(world: "World", lander: "Bee") -> None:
@@ -65,6 +65,8 @@ def waggle_dance_sends_hivemates_out(world: "World", lander: "Bee") -> None:
     """A forager home at the hive dances the way to the flowers, and some of her hivemates set off."""
     if lander.perch is None or lander.perch.kind != HIVE:
         return
+    if world.clock.phase not in lander.species.active:
+        return  # home for the night: nobody's going out
     if world.rng.random() >= lander.species.recruits:
         return
     room = world.max_bees - len(world.bees)
