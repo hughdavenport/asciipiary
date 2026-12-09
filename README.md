@@ -16,34 +16,32 @@ home at the hive dance and send their hivemates out, clouds drift, water
 ripples, stars twinkle, and the sun and moon arc across the sky.
 
 It comes in two looks: plain ASCII, which works anywhere, and `--utf8`,
-with Unicode scenery and Māori names spelt with their macrons. Midday in
-the meadow, in ASCII:
+with Unicode scenery and Māori names spelt with their macrons. Below, each
+has a day in the meadow, sped up, and the same four moments as stills.
 
-```
-                                     .-~~-.
-                                  \ (      )_
-                                 --(_.__)___._)
-                                  / | \
-                                             ~o
-                  -+----.o    o.    o.    .o     -----+-
-                   |     ------------------------     |
-                   |                                  |
-  ________________ |                                  |~bzzz~
-__.    '          _|_______~hmmm~          ~hmmmmm~ ..|   ..       ___________
- ` .  `   '.    '*gathers pollen*__________________<##o%%<##o______   .`'`
-'      .   ` `.  . | . `  `  . ..   .   -o ~hmmm~  `@@@%%%@&#. ` .  ~hmmm~
-  . . `     ' '`   |           . `^^.. ` `.*gathers pollen*#@'__. .. '     .
- `.  .     '.  .   |  ..`   '    <##o .       `.    . @&@%@ .. . o##>`    `..
-   .         ' '   | `      .    _____ .   _____  `'..||| ' .. 'o' @.' @..<##o
-   ' `   `     ^^  |'    '. .  *[_____]  *[_____]  o  ||| .<##o | .|   |    @
-. .  '   ..'(~<##o~|~-~~ ~)  .'||_____|  ||_____|o |  |||'.  o' |` | @ |` @`|
-`   .  .   ( ~-~~ ~|~~ ~-~~) '`||__-__|  ||__-__|| |  /||\ . |` |  | | | '| |
-"';;",",;,',,";.;'.";.;",,;;,;;,,;;',;';.,.,',";;."",;,';;,.,.,';,,.";',,;;,'"
- asciipiary | meadow | 12:00 day | clear (fixed) | 13 bees | ? help
-```
+### ASCII
 
-A swarm has strung itself along the power line, honeybees are working
-the flowers and the hives, and the calls float up as they go.
+![A day in the meadow, sped up, in ASCII: bees out among the hives and flowers in the morning, a swarm strung along the power line and cicadas singing at dusk, then a dark night of moths, huhu beetles and a wētā, and dawn again](docs/demo.gif)
+
+| | |
+| --- | --- |
+| ![Midday in the meadow: honeybees, drones, a bumblebee and a leafcutter bee among three hives, the wildflowers and two trees, with the list of who's about in the corner](docs/meadow-day.png) | ![Midday on the coast: bees working a flowering pōhutukawa, the dune flowers and the rocks, and gathering pollen out over the sea](docs/coast-day.png) |
+| *Midday in the meadow* | *Midday on the coast* |
+| ![Night in the bush: stars and a new moon, a huhu beetle flying, moths circling, tree wētā on the forest floor, glow-worms under the ferns](docs/bush-night.png) | ![Snow in the alpine: snow falling on the peaks and the rocks, a few bees among the mountain daisies, ducking a German wasp](docs/alpine-snow.png) |
+| *Night in the bush* | *Snow in the alpine* |
+
+### UTF-8 (`--utf8`)
+
+![A day in the meadow, sped up, in UTF-8: bees out among the hives and flowers in the morning, a swarm strung along the power line and cicadas singing at dusk, then a dark night of moths, huhu beetles and a wētā, and dawn again](docs/demo-utf8.gif)
+
+| | |
+| --- | --- |
+| ![Midday in the meadow: honeybees, drones, a bumblebee and a leafcutter bee among three hives, the wildflowers and two trees, with the list of who's about in the corner](docs/meadow-day-utf8.png) | ![Midday on the coast: bees working a flowering pōhutukawa, the dune flowers and the rocks, and gathering pollen out over the sea](docs/coast-day-utf8.png) |
+| *Midday in the meadow* | *Midday on the coast* |
+| ![Night in the bush: stars and a new moon, a huhu beetle flying, moths circling, tree wētā on the forest floor, glow-worms under the ferns](docs/bush-night-utf8.png) | ![Snow in the alpine: snow falling on the peaks and the rocks, a few bees among the mountain daisies, ducking a German wasp](docs/alpine-snow-utf8.png) |
+| *Night in the bush* | *Snow in the alpine* |
+
+All of these are made from the app's own frames by `uv run scripts/screenshots.py`.
 
 ## Install
 
