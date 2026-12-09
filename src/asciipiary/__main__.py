@@ -114,10 +114,7 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
     parser.add_argument(
         "--moon",
         choices=[_slug(m) for m in MOON_SHOWS],
-        metavar="PHASE",
-        help="start with this moon instead of the real one: "
-        + ", ".join(_slug(m) for m in MOON_SHOWS)
-        + " (o steps on from it)",
+        help="start with this moon instead of the real one (o steps on from it)",
     )
     parser.add_argument("--no-sky", action="store_true", help="start with the sky colours off (k toggles)")
     parser.add_argument("--seed", type=int, help="seed for a repeatable scene and bees")

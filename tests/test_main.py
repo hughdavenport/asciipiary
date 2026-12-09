@@ -130,3 +130,10 @@ def test_moon_refuses_moons_that_dont_exist(capsys: pytest.CaptureFixture[str]) 
     with pytest.raises(SystemExit):
         options_from(["--moon", "cheese"])
     assert "waxing-gibbous" in capsys.readouterr().err  # the error lists the real choices
+
+
+def test_moon_with_no_phase_shows_the_choices(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        options_from(["--moon"])
+    usage = capsys.readouterr().err
+    assert "--moon {new,waxing-crescent,first-quarter," in usage  # in the usage line, like --scene
