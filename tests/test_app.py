@@ -614,3 +614,17 @@ def test_snow_only_glows_pink_at_dusk_when_the_sun_is_out() -> None:
 
     assert pink("clear") > 0
     assert pink("storm") == 0
+
+
+def test_a_chosen_moon_shows_and_o_steps_on_from_it() -> None:
+    from asciipiary.app import MOON_SHOWS
+
+    app = make(time="night", moon="full")
+    assert app.moon().name == "full moon"
+    assert "full moon" in app.render()[1]
+    app.handle_key(ord("o"))
+    assert app.moon().name == "waning gibbous moon"
+    for _ in range(len(MOON_SHOWS) - MOON_SHOWS.index("waning gibbous")):
+        app.handle_key(ord("o"))
+    assert app.moon_override is None  # and round to the real moon in the end
+    assert make(time="night", moon="blue moon").moon().name == "blue moon"

@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 from typing import Any
 
-from .app import run
+from .app import MOON_SHOWS, run
 from .habitats import HABITATS
 from .live import LiveWeather
 from .solar import parse_location
@@ -30,6 +30,11 @@ def _number(text: str) -> float:
     if not math.isfinite(value):
         raise argparse.ArgumentTypeError(f"{text!r} isn't a usable number")
     return value
+
+
+def _slug(name: str) -> str:
+    """A moon's name as typed on the command line: "waxing crescent" -> "waxing-crescent"."""
+    return name.replace(" ", "-")
 
 
 def _is_the_question(arg: str) -> bool:
@@ -106,6 +111,14 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
         metavar="SECONDS",
         help="every 5 minutes (or SECONDS), a random scene, time of day and weather; b hides the status bar",
     )
+    parser.add_argument(
+        "--moon",
+        choices=[_slug(m) for m in MOON_SHOWS],
+        metavar="PHASE",
+        help="start with this moon instead of the real one: "
+        + ", ".join(_slug(m) for m in MOON_SHOWS)
+        + " (o steps on from it)",
+    )
     parser.add_argument("--no-sky", action="store_true", help="start with the sky colours off (k toggles)")
     parser.add_argument("--seed", type=int, help="seed for a repeatable scene and bees")
     parser.add_argument("--fps", type=_number, default=15.0, help="frames per second (default 15)")
@@ -139,6 +152,7 @@ def options_from(argv: Sequence[str] | None = None) -> dict[str, Any]:
         live_weather=args.weather == "live",
         sky_colours=not args.no_sky,
         star_in_moon=star_in_moon,
+        moon=dict((_slug(m), m) for m in MOON_SHOWS).get(args.moon),
         time_speed=max(1.0, min(10_000.0, args.time_speed)) if args.time_speed else None,
         show_list=bool(args.screensaver) or args.live,  # the bees list starts on for these
     )

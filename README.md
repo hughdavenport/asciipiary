@@ -91,7 +91,9 @@ From a clone, `uv run asciipiary` does the same.
   `--live`, and a day's worth further on with each day of the fast cycle. Full
   moons near perigee are drawn bigger (supermoons); the second full moon in a
   month is a blue moon. The lit side is the right way round for the
-  hemisphere (from `--location`; southern if none). `o` steps through them.
+  hemisphere (from `--location`; southern if none). `o` steps through them,
+  and `--moon full` (or `waxing-crescent`, `supermoon`, `blue-moon`, ...)
+  starts with the one you want.
 - **Bees react to each other**: a honeybee landing at the hive may do a
   waggle dance, and a few hivemates head out from the hive to the flowers; a
   wasp or a dragonfly about sends the timid bees scrambling; a bossy insect

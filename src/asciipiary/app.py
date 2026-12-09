@@ -76,8 +76,12 @@ class Apiary:
         time_speed: float | None = None,
         show_list: bool | None = None,
         star_in_moon: bool = False,
+        moon: str | None = None,
     ) -> None:
-        """`screensaver` is seconds between random changes of scene, time and weather (None: off)."""
+        """`screensaver` is seconds between random changes of scene, time and weather (None: off).
+
+        `moon` is one of MOON_SHOWS to show instead of the real moon (None: the real one).
+        """
         self.seed = seed if seed is not None else random.randrange(1 << 30)
         self.rng = random.Random(self.seed)
         self.utf8 = utf8
@@ -90,7 +94,8 @@ class Apiary:
         self.screensaver = screensaver
         self.show_bar = True
         self.sky_colours = sky_colours
-        self.moon_override: int | None = None  # index into MOON_SHOWS, or None for the real moon
+        # An index into MOON_SHOWS, or None for the real moon.
+        self.moon_override: int | None = MOON_SHOWS.index(moon) if moon is not None else None
         self.south = location is None or location[0] < 0  # which way round the moon is lit
         self.star_in_moon = star_in_moon
         self.until_shuffle = screensaver or 0.0  # seconds until the screensaver moves on

@@ -116,3 +116,17 @@ def test_the_secret_forgives_a_little(phrase: str) -> None:
 def test_but_not_too_much(phrase: str) -> None:
     with pytest.raises(SystemExit):
         options_from([phrase])
+
+
+def test_moon_starts_with_a_chosen_moon_showing() -> None:
+    assert options_from([])["moon"] is None  # the real moon, from the date
+    assert options_from(["--moon", "full"])["moon"] == "full"
+    assert options_from(["--moon", "waxing-crescent"])["moon"] == "waxing crescent"
+    assert options_from(["--moon", "blue-moon"])["moon"] == "blue moon"
+    assert options_from(["--moon", "supermoon"])["moon"] == "supermoon"
+
+
+def test_moon_refuses_moons_that_dont_exist(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        options_from(["--moon", "cheese"])
+    assert "waxing-gibbous" in capsys.readouterr().err  # the error lists the real choices
