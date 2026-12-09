@@ -71,3 +71,46 @@ def test_hills_are_filled_in_enough_to_read_as_land(utf8: bool) -> None:
             total += 1
             filled += scene.background.chars[y][x] in scene.glyphs.hill_fill
     assert filled / total >= 0.25
+
+
+def bare(w: int = 80, h: int = 24, utf8: bool = False) -> Scene:
+    """A scene that's only ground, to build single pieces on."""
+    plain = Habitat("bare", lambda s: s.ground(), bees=())
+    return Scene(w, h, utf8=utf8, rng=random.Random(5), habitat=plain)
+
+
+@pytest.mark.parametrize("utf8", [False, True])
+def test_flowers_are_somewhere_for_bees_to_land(utf8: bool) -> None:
+    scene = bare(utf8=utf8)
+    scene.perches.clear()
+    scene.flowers(10, 40)
+    scene._settle_perches()
+    blooms = [p for p in scene.perches if p.kind == "flower"]
+    assert len(blooms) >= 3
+    for p in blooms:
+        assert scene.background.chars[p.y][p.x] in scene.glyphs.bloom
+        assert 10 <= p.x < 40 and p.y < scene.ground_y  # on a stem, above the grass
+        assert scene.background.chars[p.y + 1][p.x] == scene.glyphs.stem
+
+
+@pytest.mark.parametrize("utf8", [False, True])
+def test_a_hive_is_solid_with_a_landing_spot_on_its_roof(utf8: bool) -> None:
+    scene = bare(utf8=utf8)
+    scene.perches.clear()
+    scene.hive(30)
+    scene._settle_perches()
+    hives = [p for p in scene.perches if p.kind == "hive"]
+    assert len(hives) == 1
+    roof = hives[0]
+    assert roof.x == 30 and roof.y < scene.ground_y - 2
+    assert (30, scene.ground_y - 1) in scene.solid  # the boxes go right down to the grass
+    for y in range(roof.y, scene.ground_y):
+        assert scene.background.chars[y][30] != " "
+
+
+def test_a_hive_keeps_out_of_the_water() -> None:
+    scene = bare(120, 30)
+    scene.perches.clear()
+    scene.pond(20, 40)
+    scene.hive(30)
+    assert not any(p.kind == "hive" for p in scene.perches)

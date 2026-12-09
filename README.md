@@ -1,8 +1,9 @@
 # asciipiary
 
 asciiquarium, but bees. A little New Zealand nature scene for your
-terminal. Bees fly in, perch, call out, and leave; the weather changes;
-the day turns to night and the night creatures come out.
+terminal. Bees fly in, work the flowers, dance at the hive, and buzz off;
+the weather changes; the day turns to night and the moths and wētā come
+out.
 
 Quick start:
 
@@ -10,35 +11,39 @@ Quick start:
 uv tool install git+https://github.com/hughdavenport/asciipiary && asciipiary
 ```
 
-It's all animated: wings flap, bees hop between perches and call to each
-other, clouds drift, water ripples, stars twinkle, and the sun and moon arc
-across the sky.
+It's all animated: wings buzz, bees flit from flower to flower, foragers
+home at the hive dance and send their hivemates out, clouds drift, water
+ripples, stars twinkle, and the sun and moon arc across the sky.
 
 It comes in two looks: plain ASCII, which works anywhere, and `--utf8`,
-with Unicode scenery and Māori names spelt with their macrons. Below, each
-has a day in the meadow, sped up, and the same four moments as stills.
+with Unicode scenery and Māori names spelt with their macrons. Midday in
+the meadow, in ASCII:
 
-### ASCII
+```
+                                     .-~~-.
+                                  \ (      )_
+                                 --(_.__)___._)
+                                  / | \
+                                             ~o
+                  -+----.o    o.    o.    .o     -----+-
+                   |     ------------------------     |
+                   |                                  |
+  ________________ |                                  |~bzzz~
+__.    '          _|_______~hmmm~          ~hmmmmm~ ..|   ..       ___________
+ ` .  `   '.    '*gathers pollen*__________________<##o%%<##o______   .`'`
+'      .   ` `.  . | . `  `  . ..   .   -o ~hmmm~  `@@@%%%@&#. ` .  ~hmmm~
+  . . `     ' '`   |           . `^^.. ` `.*gathers pollen*#@'__. .. '     .
+ `.  .     '.  .   |  ..`   '    <##o .       `.    . @&@%@ .. . o##>`    `..
+   .         ' '   | `      .    _____ .   _____  `'..||| ' .. 'o' @.' @..<##o
+   ' `   `     ^^  |'    '. .  *[_____]  *[_____]  o  ||| .<##o | .|   |    @
+. .  '   ..'(~<##o~|~-~~ ~)  .'||_____|  ||_____|o |  |||'.  o' |` | @ |` @`|
+`   .  .   ( ~-~~ ~|~~ ~-~~) '`||__-__|  ||__-__|| |  /||\ . |` |  | | | '| |
+"';;",",;,',,";.;'.";.;",,;;,;;,,;;',;';.,.,',";;."",;,';;,.,.,';,,.";',,;;,'"
+ asciipiary | meadow | 12:00 day | clear (fixed) | 13 bees | ? help
+```
 
-![A day in the meadow, sped up, in ASCII: pink dawn, bees flying in to perch and call, a cloudy day, a black night with the moon, bats and ruru, and dawn again](docs/demo.gif)
-
-| | |
-| --- | --- |
-| ![Dawn in the meadow under pink clouds: starlings, sparrows, kererū, pīwakawaka, a pūkeko and a tūī, and a ruru heading home](docs/meadow-dawn.png) | ![Midday on the coast: sparrows and tarāpunga in a flowering pōhutukawa, a karoro and a tākapu overhead, a kawau at sea, a tōrea on the shore](docs/coast-day.png) |
-| *Dawn in the meadow* | *Midday on the coast* |
-| ![Night in the bush: stars and a last-quarter moon, pekapeka flying, ruru in the trees, kiwi and kākāpō on the forest floor, glow-worms under the ferns](docs/bush-night.png) | ![Snow in the alpine: snow falling on the peaks, kea, pīwauwau, a pīhoihoi and a karoro by the tarn](docs/alpine-snow.png) |
-| *Night in the bush* | *Snow in the alpine* |
-
-### UTF-8 (`--utf8`)
-
-![A day in the meadow, sped up, in UTF-8: pink dawn, bees flying in to perch and call, a cloudy day, a black night with the moon, bats and ruru, and dawn again](docs/demo-utf8.gif)
-
-| | |
-| --- | --- |
-| ![Dawn in the meadow under pink clouds: starlings, sparrows, kererū, pīwakawaka, a pūkeko and a tūī, and a ruru heading home](docs/meadow-dawn-utf8.png) | ![Midday on the coast: sparrows and tarāpunga in a flowering pōhutukawa, a karoro and a tākapu overhead, a kawau at sea, a tōrea on the shore](docs/coast-day-utf8.png) |
-| *Dawn in the meadow* | *Midday on the coast* |
-| ![Night in the bush: stars and a last-quarter moon, pekapeka flying, ruru in the trees, kiwi and kākāpō on the forest floor, glow-worms under the ferns](docs/bush-night-utf8.png) | ![Snow in the alpine: snow falling on the peaks, kea, pīwauwau, a pīhoihoi and a karoro by the tarn](docs/alpine-snow-utf8.png) |
-| *Night in the bush* | *Snow in the alpine* |
+A swarm has strung itself along the power line, honeybees are working
+the flowers and the hives, and the calls float up as they go.
 
 ## Install
 
@@ -63,10 +68,11 @@ From a clone, `uv run asciipiary` does the same.
 
 ## What's going on
 
-- **Five scenes**: meadow, coast, bush, wetland, alpine, each with its own
-  bees (35 species in all, by their Māori and English names; macrons, as in
-  tūī and kererū, need `--utf8`, and plain ASCII writes tui and kereru) and its own likely weather. Small terminals get a
-  compact version of each scene.
+- **Five scenes**: meadow (the apiary, with a row of hives), coast, bush,
+  wetland, alpine, each with its own insects (22 in all, by their Māori and
+  English names where they have both; macrons, as in pī and wētā, need
+  `--utf8`, and plain ASCII writes pi and weta), its own flowers, and its own
+  likely weather. Small terminals get a compact version of each scene.
 - **Weather**: clear, cloudy, windy, rain, storm, snow, fog. By default it
   wanders between neighbouring kinds every few minutes; `--weather rain`
   (or the `w` key) fixes it. Wind blows bees about, bad weather brings fewer
@@ -76,35 +82,39 @@ From a clone, `uv run asciipiary` does the same.
   without hurrying the bees), or follows your real clock (`--time clock`), or
   stays put (`--time dusk`). The
   sky is blue by day, glows at dawn and dusk, and goes dark at night, when the
-  sun gives way to the moon and stars. Day bees head home at dusk and the
-  night creatures come out: ruru, kiwi, kākāpō, kororā, tītī, matuku-hūrepo,
-  pekapeka (bats), and glow-worms under the ferns. Night creatures won't come
-  out in daylight, nor day bees at night. Dawn brings a chorus.
+  sun gives way to the moon and stars. The bees head home at dusk and the
+  night shift comes out: moths, pepetuna (pūriri moths), huhu beetles, wētā,
+  waeroa (mosquitoes), and glow-worms under the ferns. Night creatures won't
+  come out in daylight, nor bees at night. Dawn sets everyone humming.
 - **The moon** waxes and wanes through its phases, worked out from the date
   (`moon.py`, no network): tonight's real moon with `--time clock` or
   `--live`, and a day's worth further on with each day of the fast cycle. Full
   moons near perigee are drawn bigger (supermoons); the second full moon in a
   month is a blue moon. The lit side is the right way round for the
   hemisphere (from `--location`; southern if none). `o` steps through them.
-- **Bees react to each other**: a harrier or falcon overhead sends timid
-  bees scrambling; a bossy bee (tui, kākā, kea, black-backed gull...) landing
-  in a tree chases smaller species off it; flocks arrive and leave together.
+- **Bees react to each other**: a honeybee landing at the hive may do a
+  waggle dance, and a few hivemates head out from the hive to the flowers; a
+  wasp or a dragonfly about sends the timid bees scrambling; a bossy insect
+  (the queen, a bumblebee...) landing among smaller ones chases them off; a
+  swarm arrives and leaves together.
 
-Calls float up from the bees as text (`~chirp~`, `*click*`, `*BOOM*`).
+Calls float up from the bees as text (`~bzzz~`, `*waggle dance*`, `~toot toot~`
+from the queen, who really does pipe like that, and `*CHIRRRR*` from the
+cicadas).
 
 ## Who lives where
 
-Each scene's bees by day and at night. At dawn and dusk you'll see both.
+Each scene's insects by day and at night. At dawn and dusk you'll see both.
 Press `?` to see which are about right now, with their keys. Names are
 spelt here as `--utf8` shows them; in ASCII they lose their macrons.
 
 | scene | by day | at night |
 | --- | --- | --- |
-| meadow | sparrow, pīwakawaka (fantail), tūī, kererū (NZ pigeon), mallard, starling, pūkeko, kāhu (harrier) | ruru (morepork), pekapeka (long-tailed bat), little owl |
-| coast | tarāpunga (red-billed gull), karoro (black-backed gull), tōrea (oystercatcher), kawau (shag), tākapu (gannet), kōtare (kingfisher), sparrow, kāhu (harrier) | kororā (little penguin), tītī (sooty shearwater), ōi (grey-faced petrel) |
-| bush | tūī, korimako (bellbee), kererū (NZ pigeon), pīwakawaka (fantail), miromiro (tomtit), kākā | ruru (morepork), kiwi, kākāpō, pekapeka (long-tailed bat) |
-| wetland | mallard, kakīānau (black swan), pūkeko, matuku moana (white-faced heron), kōtare (kingfisher), pīwakawaka (fantail), kāhu (harrier) | matuku-hūrepo (bittern), pekapeka (long-tailed bat), pāteke (brown teal), pūweto (spotless crake) |
-| alpine | kea, pīwauwau (rock wren), pīhoihoi (pipit), karoro (black-backed gull), kārearea (falcon), kāhu (harrier) | kākāpō, roroa (great spotted kiwi) |
+| meadow | pī (honeybee), bumblebee, drone, leafcutter bee, hoverfly, honeybee swarm, queen bee, monarch, kihikihi (cicada), German wasp | moth, huhu (huhu beetle), tree wētā |
+| coast | pī (honeybee), ngaro huruhuru (native bee), masked bee, bumblebee, hoverfly, monarch, kihikihi (cicada), Asian paper wasp | moth, tree wētā |
+| bush | pī (honeybee), masked bee, ngaro huruhuru (native bee), bumblebee, hoverfly, kihikihi (cicada), kahukura (red admiral), German wasp | pepetuna (pūriri moth), huhu (huhu beetle), tree wētā, moth |
+| wetland | pī (honeybee), bumblebee, hoverfly, masked bee, kahukura (red admiral), kapokapowai (bush giant dragonfly), Asian paper wasp | moth, waeroa (mosquito) |
+| alpine | bumblebee, ngaro huruhuru (native bee), hoverfly, pī (honeybee), black mountain ringlet, German wasp | mountain stone wētā, moth |
 
 ## Following real life
 
@@ -129,28 +139,28 @@ Nothing touches the network unless you ask for live weather.
 
 ## Keys
 
-| key           | does                                         |
-| ------------- | -------------------------------------------- |
-| `1`-`9`, `0`  | call in one of this scene's bees (see `?`)  |
-| `r`           | a random bee                                |
-| `s`           | next scene                                   |
-| `w`           | next weather (and keep it)                   |
-| `a`           | weather goes back to changing by itself      |
-| `t`           | skip to dawn / day / dusk / night            |
-| `o`           | step through the moon's phases               |
-| `space`       | clap: everyone scatters                      |
-| `c`           | chorus: every perched bee sings             |
-| `x`           | clear the sky                                |
-| `m`           | hide/show calls                              |
-| `l`           | list the bees here now                      |
-| `b`           | hide/show the status bar                     |
-| `k`           | sky colours on/off                           |
-| `u`           | switch ASCII/UTF-8 live                      |
-| `+` `-`       | bees faster/slower                          |
-| `[` `]`       | time of day slower/faster (bees unhurried)  |
-| `p`           | pause                                        |
-| `?` `F1`      | help (`Esc` closes)                          |
-| `q`           | quit                                         |
+| key          | does                                       |
+| ------------ | ------------------------------------------ |
+| `1`-`9`, `0` | call in one of this scene's bees (see `?`) |
+| `r`          | a random bee                               |
+| `s`          | next scene                                 |
+| `w`          | next weather (and keep it)                 |
+| `a`          | weather goes back to changing by itself    |
+| `t`          | skip to dawn / day / dusk / night          |
+| `o`          | step through the moon's phases             |
+| `space`      | clap: everyone scatters                    |
+| `c`          | chorus: every perched bee sings            |
+| `x`          | clear the sky                              |
+| `m`          | hide/show calls                            |
+| `l`          | list the bees here now                     |
+| `b`          | hide/show the status bar                   |
+| `k`          | sky colours on/off                         |
+| `u`          | switch ASCII/UTF-8 live                    |
+| `+` `-`      | bees faster/slower                         |
+| `[` `]`      | time of day slower/faster (bees unhurried) |
+| `p`          | pause                                      |
+| `?` `F1`     | help (`Esc` closes)                        |
+| `q`          | quit                                       |
 
 `--screensaver` is for leaving it running: every 5 minutes (or `--screensaver 60`
 for every minute) it moves to a random scene, at a random time of day, in
@@ -163,23 +173,23 @@ colours off (`k` toggles them).
 
 Everything lives in `src/asciipiary/`. The parts you're most likely to touch:
 
-| file          | what's in it                                                                 |
-| ------------- | ---------------------------------------------------------------------------- |
-| `species.py`  | **the bee catalogue**: sprites, paint masks, calls, behaviour.             |
-| `habitats.py` | **the scenes**: a build recipe, which bees visit, what weather is likely.  |
-| `weather.py`  | **kinds of weather** and how they change, fall and blow.                    |
-| `events.py`   | **how bees react to each other**: plain functions in two lists.            |
-| `scene.py`    | landscape pieces (hills, trees, sea, rocks...) and the glyphs they use.     |
-| `sky.py`      | sun, moon, stars, and how colours shade through the day.                    |
-| `daylight.py` | the clock: a fast cycle, real time, or a fixed time of day.                  |
-| `solar.py`    | sunrise and sunset for a location, worked out locally.                       |
-| `moon.py`     | the moon's phase, supermoons and blue moons, worked out locally.             |
-| `live.py`     | live weather from Open-Meteo (only with `--weather live` / `--live`).        |
-| `palette.py`  | named colours (8- and 256-colour) and the paint-mask letters.               |
-| `world.py`    | bee state machine (arriving → perched → leaving), spawning, calls.          |
-| `app.py`      | keys, help box, status line, the curses loop.                                |
-| `canvas.py`   | the character grid everything draws into (no curses, so it's testable).      |
-| `sprites.py`  | mirroring sprites to face left.                                              |
+| file          | what's in it                                                              |
+| ------------- | ------------------------------------------------------------------------- |
+| `species.py`  | **the bee catalogue**: sprites, paint masks, calls, behaviour.            |
+| `habitats.py` | **the scenes**: a build recipe, which bees visit, what weather is likely. |
+| `weather.py`  | **kinds of weather** and how they change, fall and blow.                  |
+| `events.py`   | **how bees react to each other**: plain functions in two lists.           |
+| `scene.py`    | landscape pieces (hills, trees, flowers, hives, sea...) and their glyphs. |
+| `sky.py`      | sun, moon, stars, and how colours shade through the day.                  |
+| `daylight.py` | the clock: a fast cycle, real time, or a fixed time of day.               |
+| `solar.py`    | sunrise and sunset for a location, worked out locally.                    |
+| `moon.py`     | the moon's phase, supermoons and blue moons, worked out locally.          |
+| `live.py`     | live weather from Open-Meteo (only with `--weather live` / `--live`).     |
+| `palette.py`  | named colours (8- and 256-colour) and the paint-mask letters.             |
+| `world.py`    | bee state machine (arriving → perched → leaving), spawning, calls.        |
+| `app.py`      | keys, help box, status line, the curses loop.                             |
+| `canvas.py`   | the character grid everything draws into (no curses, so it's testable).   |
+| `sprites.py`  | mirroring sprites to face left.                                           |
 
 ### A new bee
 
@@ -190,20 +200,21 @@ mask colours the sprite cell by cell, using the letters in `palette.PAINT`:
 
 ```python
 Species(
-    name="takahe",
-    color="blue",
-    fly=[["  (o>", "<(##)", " / \\ "], ["  (o>", "<(##)", "  |  "]],  # walking frames
-    perch=[["  (o>", "<(##)", " / \\ "]],
-    perch_paint=["  Brr", "GBBBB", " r r "],  # blue head, red beak, green back, red legs
-    calls=("*oomf*", "~coo-eet~"),
-    perches_on=frozenset({GROUND}),
-    flightless=True,
-    speed=3.0,
+    name="wool carder bee",
+    color="dark",
+    fly=[[" ^^ ", "<##o"], [" ~~ ", "<##o"]],  # wings up, wings down
+    perch=[[" .. ", "<##o"]],
+    perch_paint=[" ww ", "KyKy"],  # white wings, yellow spots down a dark body
+    calls=("~bzzz~", "*combs fluff off a leaf*"),
+    perches_on=frozenset({FLOWER}),
+    hop_chance=0.6,
+    bossiness=2,  # chases other bees off its patch
 )
 ```
 
 See the `Species` dataclass for the rest (`stay`, `flock`, `hop_chance`,
-`timid`, `predator`, `bossiness`, `active`, `landing_call`, UTF-8 sprites).
+`timid`, `predator`, `bossiness`, `active`, `landing_call`, `recruits`,
+UTF-8 sprites).
 
 ### A new scene
 
@@ -213,24 +224,25 @@ def river(s):
     s.ground()
     s.lake(int(s.width * 0.3), int(s.width * 0.7), rows=2)
     s.trees(0, int(s.width * 0.25), count=1 if s.compact else 2)
+    s.flowers(int(s.width * 0.75), s.width)
 
 
 HABITATS.append(
-    Habitat("river", river, bees=(("duck", 2.0), ("heron", 1.0)), weather={"clear": 2, "rain": 1})
+    Habitat("river", river, bees=(("honeybee", 2.0), ("dragonfly", 1.0)), weather={"clear": 2, "rain": 1})
 )
 ```
 
 ### A new reaction
 
 ```python
-def kereru_whoosh_startles_neighbours(world, lander):
-    if lander.species.name == "kereru":
+def bumblebee_bonk_startles_neighbours(world, lander):
+    if lander.species.name == "bumblebee":
         for bee in world.perched():
             if bee.perch.group == lander.perch.group and world.rng.random() < 0.3:
                 bee.leave(away_from=lander.x)
 
 
-LANDING_RULES.append(kereru_whoosh_startles_neighbours)
+LANDING_RULES.append(bumblebee_bonk_startles_neighbours)
 ```
 
 ## Development

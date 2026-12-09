@@ -14,7 +14,7 @@ from .canvas import Canvas
 from .daylight import Clock
 from .palette import PAINT, color
 from .scene import Perch, Scene
-from .species import DAWN, DAY, DAYTIME, DUSK, NIGHT, Species, by_name
+from .species import DAWN, DAY, DAYTIME, DUSK, HIVE, NIGHT, Species, by_name
 from .sprites import Sprite, mirror, size
 from .weather import THUNDER, WeatherSystem
 
@@ -273,6 +273,23 @@ class World:
         self.bees.extend(flock)
         return flock
 
+    def emerge(self, species: Species, x: float, y: float, count: int) -> list[Bee]:
+        """Send `count` bees out from (x, y), e.g. a hive's door, each to a free flower of its own."""
+        spots = [p for p in self.scene.free_perches(species.perches_on) if p.kind != HIVE]
+        self.rng.shuffle(spots)
+        out = []
+        for _ in range(count):
+            self._next_flock += 1
+            bee = Bee(world=self, species=species, x=x, y=y, flock_id=self._next_flock, flock_size=1)
+            bee.flap = self.rng.random()
+            if spots:
+                bee.fly_to(spots.pop())
+            else:
+                bee.leave()
+            out.append(bee)
+        self.bees.extend(out)
+        return out
+
     def residents(self) -> list[tuple[Species, float]]:
         """Who might turn up here right now, and how often.
 
@@ -296,8 +313,8 @@ class World:
         return w * 4 <= self.scene.width and h + 3 <= self.scene.height
 
     def spawn_random(self) -> None:
-        hawk_about = any(b.species.predator for b in self.bees)
-        choices = [(s, w) for s, w in self.residents() if not (hawk_about and s.predator)]
+        wasp_about = any(b.species.predator for b in self.bees)
+        choices = [(s, w) for s, w in self.residents() if not (wasp_about and s.predator)]
         if choices:
             species = self.rng.choices([s for s, _ in choices], weights=[w for _, w in choices])[0]
             self.spawn(species)

@@ -42,14 +42,14 @@ def test_every_scene_has_at_least_two_night_creatures(habitat: object) -> None:
 @pytest.mark.parametrize(
     ("name", "home"),
     [
-        ("pateke", "wetland"),
-        ("puweto", "wetland"),
-        ("oi", "coast"),
-        ("roroa", "alpine"),
-        ("little owl", "meadow"),
+        ("mosquito", "wetland"),
+        ("puriri moth", "bush"),
+        ("huhu", "meadow"),
+        ("stone weta", "alpine"),
+        ("tree weta", "coast"),
     ],
 )
-def test_more_nocturnal_bees(name: str, home: str) -> None:
+def test_night_creatures_live_where_they_should(name: str, home: str) -> None:
     s = species_by_name(name)
     assert s is not None and "night" in s.active and "day" not in s.active
     habitat = by_name(home)
@@ -134,16 +134,16 @@ def test_ascii_and_utf8_layouts_have_the_same_perches(habitat: object, w: int, h
 
 @pytest.mark.parametrize("habitat", HABITATS, ids=lambda h: h.name)
 def test_every_scene_has_night_life(habitat: object) -> None:
-    night_owls = [
+    night_shift = [
         name
         for name, _ in habitat.bees  # type: ignore[attr-defined]
         if (s := species_by_name(name)) is not None and "night" in s.active
     ]
-    assert night_owls, habitat.name  # type: ignore[attr-defined]
+    assert night_shift, habitat.name  # type: ignore[attr-defined]
 
 
 def test_new_night_creatures_are_about() -> None:
-    for name in ("pekapeka", "kakapo", "titi"):
+    for name in ("moth", "huhu", "tree weta"):
         s = species_by_name(name)
         assert s is not None and "night" in s.active and "day" not in s.active, name
 
@@ -156,3 +156,17 @@ def test_glow_worms_live_under_the_bush_ferns() -> None:
         assert (x, y) not in bush.solid  # not inside a tree or rock
     meadow = Scene(110, 32, utf8=False, rng=random.Random(1), habitat=by_name("meadow"))
     assert not meadow.glows
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_the_meadow_is_an_apiary_with_a_row_of_hives(seed: int) -> None:
+    meadow = Scene(110, 32, utf8=False, rng=random.Random(seed), habitat=by_name("meadow"))
+    assert len(meadow.hive_xs) >= 2
+    rows = meadow.glyphs.hive
+    for h in meadow.hive_xs:  # each hive whole, with no tree growing through it
+        left, top = h - len(rows[0]) // 2, meadow.ground_y - len(rows)
+        for dy, line in enumerate(rows):
+            for dx, ch in enumerate(line):
+                if ch != " ":
+                    assert meadow.background.chars[top + dy][left + dx] == ch, (h, dx, dy)
+    assert any(p.kind == "flower" for p in meadow.perches)

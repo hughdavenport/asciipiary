@@ -54,7 +54,10 @@ def test_s_cycles_through_the_scenes_and_keeps_going_round() -> None:
 def test_changing_scene_sends_the_old_bees_away() -> None:
     app = make()
     app.handle_key(ord("1"))
-    run(app.world, 15)
+    for _ in range(300):  # until one's settled: honeybees flit about
+        app.world.update(0.1)
+        if app.world.perched():
+            break
     assert app.world.perched()
     app.handle_key(ord("s"))
     assert not app.world.perched()
@@ -76,18 +79,18 @@ def test_q_quits() -> None:
 
 def test_help_toggles_and_lists_the_bees_about_now_with_their_keys() -> None:
     app = make(habitat="bush")
-    assert "bellbee" not in screen_text(app)
+    assert "masked bee" not in screen_text(app)
     app.handle_key(ord("?"))
     text = screen_text(app)
     assert "bush" in text
     for i, species in enumerate(app.available()):
         assert f"[{chr(digit(i))}] {species.label(utf8=False)}" in text
     app.handle_key(ord("?"))
-    assert "bellbee" not in screen_text(app)
+    assert "masked bee" not in screen_text(app)
     app.handle_key(curses.KEY_F1)
-    assert "bellbee" in screen_text(app)
+    assert "masked bee" in screen_text(app)
     app.handle_key(27)  # Esc closes it too
-    assert "bellbee" not in screen_text(app)
+    assert "masked bee" not in screen_text(app)
 
 
 def test_pause_freezes_bees() -> None:
@@ -306,24 +309,24 @@ def menu(habitat: str, time: str) -> set[str]:
     return {s.name for s in make(habitat=habitat, time=time).available()}
 
 
-NIGHT_ONLY = {"kiwi", "kakapo", "morepork", "pekapeka"}
+NIGHT_ONLY = {"tree weta", "huhu", "puriri moth", "moth"}
 
 
 def test_the_daytime_menu_has_no_night_creatures() -> None:
     day = menu("bush", "day")
-    assert "tui" in day and not day & NIGHT_ONLY
+    assert "honeybee" in day and not day & NIGHT_ONLY
 
 
 def test_the_night_menu_has_only_night_creatures() -> None:
     night = menu("bush", "night")
     assert NIGHT_ONLY <= night
-    assert "tui" not in night and "bellbee" not in night
+    assert "honeybee" not in night and "masked bee" not in night
 
 
 def test_dawn_and_dusk_menus_have_both() -> None:
     for time in ("dawn", "dusk"):
         both = menu("bush", time)
-        assert "tui" in both and "kiwi" in both, time
+        assert "honeybee" in both and "tree weta" in both, time
 
 
 def test_keys_follow_the_menu() -> None:
@@ -343,34 +346,32 @@ def test_help_says_whats_about_now() -> None:
 def test_help_shows_names_with_macrons_only_in_utf8() -> None:
     app = make(habitat="bush")
     app.handle_key(ord("?"))
-    assert "kereru (NZ pigeon)" in screen_text(app)
+    assert "pi (honeybee)" in screen_text(app)
     app.handle_key(ord("u"))
-    assert "kererū (NZ pigeon)" in screen_text(app)
+    assert "pī (honeybee)" in screen_text(app)
 
 
 def test_l_lists_the_bees_here_now() -> None:
     app = make(habitat="bush")
     app.handle_key(ord("l"))
     assert "nobody about" in screen_text(app)
-    app.handle_key(ord("1"))  # tui
-    app.handle_key(ord("3"))  # kereru
-    app.handle_key(ord("3"))
+    app.handle_key(ord("6"))  # cicada
+    app.handle_key(ord("6"))
     run(app.world, 14)  # let them fly in
     text = screen_text(app)
-    assert "1 tui" in text
-    assert "2 kereru (NZ pigeon)" in text
+    assert "2 kihikihi (cicada)" in text
     app.handle_key(ord("l"))
-    assert "kereru (NZ pigeon)" not in screen_text(app)
+    assert "kihikihi (cicada)" not in screen_text(app)
 
 
 def test_the_bees_list_sits_in_the_top_left_corner() -> None:
     app = make(habitat="bush")
-    app.handle_key(ord("1"))
+    app.handle_key(ord("6"))  # cicada
     app.handle_key(ord("l"))
     run(app.world, 8)
     canvas, _ = app.render()
     assert canvas.row(0).startswith("+-")  # the box's corner, top left
-    assert "1 tui" in canvas.row(1)[:30]
+    assert "1 kihikihi (cicada)" in canvas.row(1)[:30]
 
 
 def test_k_turns_the_sky_colours_off_and_on() -> None:
@@ -409,47 +410,51 @@ def test_the_bees_list_counts_down_as_bees_leave() -> None:
 
     app = make(habitat="bush", time="day")
     for _ in range(3):
-        app.world.spawn(make_species(name="tui", stay=(100.0, 100.0)))
+        app.world.spawn(make_species(name="bumblebee", stay=(100.0, 100.0)))
     assert here_lines(app.world, utf8=False) == ["nobody about just now"]  # still off screen
     run(app.world, 15)
-    assert here_lines(app.world, utf8=False) == ["3 tui"]
+    assert here_lines(app.world, utf8=False) == ["3 bumblebee"]
     app.world.perched()[0].leave()
-    assert here_lines(app.world, utf8=False) == ["3 tui"]  # still in sight as it takes off
+    assert here_lines(app.world, utf8=False) == ["3 bumblebee"]  # still in sight as it takes off
     run(app.world, 10)
-    assert here_lines(app.world, utf8=False) == ["2 tui"]  # flown off
+    assert here_lines(app.world, utf8=False) == ["2 bumblebee"]  # flown off
     app.world.startle()
     run(app.world, 10)
     assert here_lines(app.world, utf8=False) == ["nobody about just now"]
 
 
-def test_a_kiwi_walking_off_still_counts_while_you_can_see_it() -> None:
+def test_a_weta_walking_off_still_counts_while_you_can_see_it() -> None:
     from asciipiary.app import here_lines
 
     app = make(habitat="alpine", time="day")
-    kiwi = app.world.spawn(
+    weta = app.world.spawn(
         make_species(
-            name="roroa", flightless=True, perches_on=frozenset({"ground"}), speed=3.5, stay=(100.0, 100.0)
+            name="stone weta",
+            flightless=True,
+            perches_on=frozenset({"ground"}),
+            speed=3.5,
+            stay=(100.0, 100.0),
         )
     )[0]
     run(app.world, 40)
-    kiwi.leave()
+    weta.leave()
     run(app.world, 0.5)
-    assert kiwi in app.world.bees and kiwi.is_leaving
-    assert here_lines(app.world, utf8=False) == ["1 roroa"]
+    assert weta in app.world.bees and weta.is_leaving
+    assert here_lines(app.world, utf8=False) == ["1 stone weta"]
     assert "1 bee" in app.render()[1]
 
 
 def test_bees_passing_through_count_while_in_view() -> None:
     from asciipiary.app import here_lines
 
-    app = make(habitat="bush", time="night")
-    bats = [s for s in app.available() if s.name == "pekapeka"]
-    app.world.spawn(bats[0])
+    app = make(habitat="wetland", time="night")
+    mozzies = [s for s in app.available() if s.name == "mosquito"]
+    app.world.spawn(mozzies[0])
     seen = set()
     for _ in range(400):
         app.world.update(0.1)
         seen.add(tuple(here_lines(app.world, utf8=False)))
-    assert any(line and "pekapeka" in line[0] for line in seen)
+    assert any(line and "mosquito" in line[0] for line in seen)
 
 
 def test_brackets_change_the_pace_of_the_day_but_not_the_bees() -> None:
@@ -587,16 +592,16 @@ def test_a_new_scene_starts_with_none_of_the_old_scenes_bees() -> None:
     for change in ("next scene", "screensaver"):
         app = make(habitat="bush", time="night", screensaver=60.0 if change == "screensaver" else None)
         app.world.spawn(
-            make_species(name="kiwi", flightless=True, perches_on=frozenset({"ground"}), speed=3.5)
+            make_species(name="tree weta", flightless=True, perches_on=frozenset({"ground"}), speed=3.5)
         )
-        app.world.spawn(make_species(name="ruru", stay=(100.0, 100.0)))
+        app.world.spawn(make_species(name="moth", stay=(100.0, 100.0)))
         run(app.world, 15)
         assert app.world.bees
         if change == "next scene":
             app.handle_key(ord("s"))
         else:
             app.tick(61.0)
-        assert not app.world.bees, change  # no kiwi wandering through the next scene
+        assert not app.world.bees, change  # no wētā wandering through the next scene
 
 
 def test_snow_only_glows_pink_at_dusk_when_the_sun_is_out() -> None:

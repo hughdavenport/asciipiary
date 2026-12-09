@@ -7,10 +7,14 @@ and putting it in one of the lists at the bottom.
 
 from typing import TYPE_CHECKING
 
+from .species import HIVE
+
 if TYPE_CHECKING:
     from .world import Bee, World
 
 ALARM = "!!"
+WAGGLE = "*waggle dance*"
+RECRUITS = (1, 3)  # how many hivemates a dance sends out
 
 
 def bossy_bee_chases_others_off(world: "World", lander: "Bee") -> None:
@@ -31,12 +35,12 @@ def bossy_bee_chases_others_off(world: "World", lander: "Bee") -> None:
 
 def predators_scare_timid_bees(world: "World") -> None:
     """While a predator is on screen, timid bees clear out, away from it."""
-    for hawk in world.bees:
-        if hawk.species.predator and world.on_screen(hawk):
+    for wasp in world.bees:
+        if wasp.species.predator and world.on_screen(wasp):
             for bee in world.bees:
                 if bee.species.timid and not bee.is_leaving:
                     world.say(bee, ALARM)
-                    bee.leave(away_from=hawk.x)
+                    bee.leave(away_from=wasp.x)
             return
 
 
@@ -49,7 +53,7 @@ def flocks_stick_together(world: "World") -> None:
 
 
 def bedtime(world: "World") -> None:
-    """Bees that aren't about at this time of day drift away (day bees at night, owls by day)."""
+    """Bees that aren't about at this time of day drift away (day bees at night, moths by day)."""
     phase = world.clock.phase
     for bee in world.bees:
         if phase not in bee.species.active and not bee.is_leaving:
@@ -57,7 +61,20 @@ def bedtime(world: "World") -> None:
                 bee.leave()
 
 
+def waggle_dance_sends_hivemates_out(world: "World", lander: "Bee") -> None:
+    """A forager home at the hive dances the way to the flowers, and some of her hivemates set off."""
+    if lander.perch is None or lander.perch.kind != HIVE:
+        return
+    if world.rng.random() >= lander.species.recruits:
+        return
+    room = world.max_bees - len(world.bees)
+    if room <= 0:
+        return
+    world.say(lander, WAGGLE)
+    world.emerge(lander.species, lander.x, lander.y - 1, count=min(room, world.rng.randint(*RECRUITS)))
+
+
 BEDTIME_RATE = 0.25  # chance per second that an out-of-hours bee heads home
 
-LANDING_RULES = [bossy_bee_chases_others_off]
+LANDING_RULES = [bossy_bee_chases_others_off, waggle_dance_sends_hivemates_out]
 TICK_RULES = [predators_scare_timid_bees, flocks_stick_together, bedtime]

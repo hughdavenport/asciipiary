@@ -1,6 +1,7 @@
 from asciipiary.canvas import Canvas
-from asciipiary.scene import Scene
-from asciipiary.world import ARRIVING, LEAVING, PERCHED, World
+from asciipiary.scene import Perch, Scene
+from asciipiary.species import Species
+from asciipiary.world import ARRIVING, LEAVING, PERCHED, Bee, World
 
 from .conftest import make_species, run
 
@@ -49,7 +50,7 @@ def test_predator_overhead_scares_off_timid_bees(world: World) -> None:
     brave = world.spawn(make_species(name="brave", timid=False))[0]
     run(world, SETTLE)
     assert all(b.state == PERCHED for b in small + [brave])
-    world.spawn(make_species(name="hawk", predator=True, timid=False, perches_on=frozenset()))
+    world.spawn(make_species(name="wasp", predator=True, timid=False, perches_on=frozenset()))
     run(world, SETTLE)
     assert all(b.state == LEAVING for b in small)
     assert brave.state == PERCHED
@@ -238,10 +239,10 @@ def test_day_bees_go_to_bed_when_night_falls(world: World) -> None:
     run(world, SETTLE)
     assert all(b.state == PERCHED for b in bees)
     world.clock = Clock.from_option("night")
-    owl = world.spawn(make_species(name="owl", active=frozenset({"night"})))[0]
+    moth = world.spawn(make_species(name="moth", active=frozenset({"night"})))[0]
     run(world, 40)
     assert all(b.state == LEAVING or b not in world.bees for b in bees)
-    assert owl.state == PERCHED
+    assert moth.state == PERCHED
 
 
 def test_the_dawn_chorus_is_louder_than_the_day() -> None:
@@ -283,31 +284,31 @@ def test_walkers_stay_on_the_ground_when_the_terminal_grows(world: World) -> Non
 
 
 def test_loopers_cross_back_and_forth_before_leaving(world: World) -> None:
-    bat = world.spawn(make_species(perches_on=frozenset(), loops=(3, 3), speed=30.0))[0]
-    turns, facing, on_screen_time = 0, bat.facing, 0.0
+    mozzie = world.spawn(make_species(perches_on=frozenset(), loops=(3, 3), speed=30.0))[0]
+    turns, facing, on_screen_time = 0, mozzie.facing, 0.0
     for _ in range(600):
         world.update(0.1)
-        if bat not in world.bees:
+        if mozzie not in world.bees:
             break
-        if world.on_screen(bat):
+        if world.on_screen(mozzie):
             on_screen_time += 0.1
-        if bat.facing != facing:
-            turns, facing = turns + 1, bat.facing
-    assert bat not in world.bees
+        if mozzie.facing != facing:
+            turns, facing = turns + 1, mozzie.facing
+    assert mozzie not in world.bees
     assert turns >= 3
 
 
 def test_flutterers_jink_about_more_than_steady_fliers(world: World) -> None:
     steady = world.spawn(make_species(perches_on=frozenset()))[0]
-    bat = world.spawn(make_species(perches_on=frozenset(), flutter=2.5))[0]
+    mozzie = world.spawn(make_species(perches_on=frozenset(), flutter=2.5))[0]
     spread = {}
-    for bee in (steady, bat):
+    for bee in (steady, mozzie):
         offsets = []
         for i in range(60):
             bee.flap = i * 0.37
             offsets.append(bee.bob())
         spread[bee] = max(offsets) - min(offsets)
-    assert spread[bat] > spread[steady] * 2
+    assert spread[mozzie] > spread[steady] * 2
 
 
 def test_twilight_favours_whoever_s_time_is_coming() -> None:
@@ -319,14 +320,14 @@ def test_twilight_favours_whoever_s_time_is_coming() -> None:
     bush = Scene(110, 32, utf8=False, rng=random.Random(1), habitat=by_name("bush"))
     world = World(bush, rng=random.Random(2), autospawn=False)
     base = dict(bush.habitat.bees)
-    for phase, rising, fading in (("dusk", "kiwi", "tui"), ("dawn", "tui", "kiwi")):
+    for phase, rising, fading in (("dusk", "tree weta", "honeybee"), ("dawn", "honeybee", "tree weta")):
         world.clock = Clock.from_option(phase)
         weights = {s.name: w for s, w in world.residents()}
         assert weights[rising] > base[rising], phase
         assert weights[fading] < base[fading], phase
     world.clock = Clock.from_option("day")
     weights = {s.name: w for s, w in world.residents()}
-    assert weights["tui"] == base["tui"]
+    assert weights["honeybee"] == base["honeybee"]
 
 
 def test_the_same_seed_flaps_the_same_wings() -> None:
@@ -338,3 +339,53 @@ def test_the_same_seed_flaps_the_same_wings() -> None:
         world = World(scene, rng=random.Random(77), autospawn=False)
         flaps.append([b.flap for b in world.spawn(make_species(flock=(3, 3)))])
     assert flaps[0] == flaps[1]
+
+
+def _dance_floor(world: World, **overrides: object) -> tuple[Perch, Species]:
+    """A hive to land on, and a bee that might dance there."""
+    hive = Perch(50, 20, "hive", "hive50")
+    world.scene.perches.append(hive)
+    fields: dict[str, object] = dict(perches_on=frozenset({"hive", "tree"}), recruits=1.0)
+    fields.update(overrides)
+    return hive, make_species(**fields)
+
+
+def _land(world: World, bee: Bee) -> None:
+    for _ in range(200):
+        world.update(0.05)
+        if bee.state == PERCHED:
+            return
+    raise AssertionError("never landed")
+
+
+def test_a_bee_home_at_the_hive_dances_and_hivemates_head_out(world: World) -> None:
+    hive, dancer = _dance_floor(world)
+    bee = world.spawn(dancer, perch=hive)[0]
+    _land(world, bee)
+    assert any("waggle" in c.text for c in world.calls)
+    recruits = [b for b in world.bees if b is not bee]
+    assert recruits and all(b.species is dancer for b in recruits)
+    for b in recruits:  # they set out from the hive, not from off screen
+        assert abs(b.x - hive.x) <= 2 and abs(b.y - hive.y) <= 2
+
+
+def test_no_dance_away_from_the_hive_or_from_bees_that_dont(world: World) -> None:
+    hive, dancer = _dance_floor(world)
+    tree = next(p for p in world.scene.perches if p.kind == "tree")
+    bee = world.spawn(dancer, perch=tree)[0]
+    _land(world, bee)
+    assert world.bees == [bee]
+
+    world.clear()
+    lazy = make_species(perches_on=frozenset({"hive"}))
+    bee = world.spawn(lazy, perch=hive)[0]
+    _land(world, bee)
+    assert world.bees == [bee]
+
+
+def test_the_dance_respects_the_most_bees_allowed(world: World) -> None:
+    hive, dancer = _dance_floor(world)
+    world.max_bees = 1
+    bee = world.spawn(dancer, perch=hive)[0]
+    _land(world, bee)
+    assert world.bees == [bee]

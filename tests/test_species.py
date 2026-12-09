@@ -47,14 +47,28 @@ def test_the_catalogue_has_the_behaviours_the_world_relies_on() -> None:
     assert any("night" in s.active and "day" not in s.active for s in CATALOGUE)
 
 
-def test_kereru_has_a_white_front_and_green_back() -> None:
-    kereru = by_name("kereru")
-    assert kereru is not None and kereru.perch_paint is not None
-    body = kereru.perch[0][1]  # "((##)"
-    paint = kereru.perch_paint[1]
-    belly = [paint[i] for i, ch in enumerate(body) if ch == "#"]
-    assert belly and set(belly) == {"w"}
-    assert PAINT[paint[1]] == "leaf"
+def test_honeybees_are_gold_with_dark_stripes() -> None:
+    bee = by_name("honeybee")
+    assert bee is not None and bee.perch_paint is not None and bee.color == "gold"
+    body = bee.perch[0][1]  # "<##o"
+    paint = bee.perch_paint[1]
+    stripes = [paint[i] for i, ch in enumerate(body) if ch == "#"]
+    assert {PAINT[c] for c in stripes} == {"gold", "dark"}
+
+
+def test_honeybees_go_where_bees_go() -> None:
+    bee = by_name("honeybee")
+    assert bee is not None
+    assert {"flower", "hive"} <= bee.perches_on
+    assert bee.recruits > 0  # they dance at the hive
+    assert all(s.recruits == 0 for s in CATALOGUE if not s.perches_on & {"hive"})
+
+
+def test_wasps_are_what_bees_are_afraid_of() -> None:
+    wasp = by_name("german wasp")
+    assert wasp is not None and wasp.predator and not wasp.timid
+    honeybee = by_name("honeybee")
+    assert honeybee is not None and honeybee.timid
 
 
 def test_maori_names_with_macrons_and_english_alongside() -> None:
@@ -63,12 +77,13 @@ def test_maori_names_with_macrons_and_english_alongside() -> None:
         assert s is not None
         return s.label(utf8)
 
-    assert label("kereru", utf8=True) == "kererū (NZ pigeon)"
-    assert label("kereru", utf8=False) == "kereru (NZ pigeon)"
-    assert label("tui", utf8=True) == "tūī"
-    assert label("kakapo", utf8=True) == "kākāpō"
-    assert label("fantail", utf8=True) == "pīwakawaka (fantail)"
-    assert label("sparrow", utf8=True) == "sparrow"
+    assert label("honeybee", utf8=True) == "pī (honeybee)"
+    assert label("honeybee", utf8=False) == "pi (honeybee)"
+    assert label("cicada", utf8=True) == "kihikihi (cicada)"
+    assert label("huhu", utf8=True) == "huhu (huhu beetle)"
+    assert label("tree weta", utf8=True) == "tree wētā"
+    assert label("tree weta", utf8=False) == "tree weta"
+    assert label("bumblebee", utf8=True) == "bumblebee"
 
 
 @pytest.mark.parametrize("s", CATALOGUE, ids=lambda s: s.name)

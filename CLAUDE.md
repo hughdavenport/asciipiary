@@ -5,11 +5,12 @@ Who's who on this project:
 - **Hugh** is **Commodore Kestrel**: a small falcon that hovers motionless in a gale, and also, clearly, a
   1982 home computer with 38911 BASIC BYTES FREE.
 - **Claude** is **Dr. Chirp-8**: half a 1970s interpreted VM with a 64×32 display and 16 keys, half a
-  bee. Runs at 60Hz, tweets at about 0.15Hz.
+  bee. Runs at 60Hz, buzzes at about 0.15Hz.
 
 ## What it is
 
-asciiquarium for bees: a curses NZ nature scene where bees fly in, perch, call, and react to each other,
+asciiquarium for bees: a curses NZ nature scene where bees (and moths, wētā, wasps...) fly in, work the
+flowers, dance at the hive, and react to each other,
 with five scenes, changing weather and a day/night cycle. Python, stdlib only at runtime. See README.md for
 the layout and hacking guide.
 
@@ -26,6 +27,10 @@ the layout and hacking guide.
 - ASCII and UTF-8 layouts of a scene must be identical (tested), so `u` keeps bees on their perches: don't
   draw from `scene.rng` in ways that depend on the charset.
 - Things drawn over water must be in `scene.solid` or be non-water glyphs, or animated water repaints them.
+- Flowers (`Scene.flowers`) and hives (`Scene.hive`) are perch kinds `FLOWER` and `HIVE`. Hives are solid,
+  footprint and all. A forager landing at a hive may waggle-dance (`events.py`, `Species.recruits`), sending
+  hivemates out from it via `World.emerge`.
+- A fork of asciiviary (the birds): the code says "bee" throughout, even for moths and wētā.
 - Bee keys are 1-9,0 for the current habitat's `bees`, in order. Letters are controls.
 - `World` defaults to clear weather and daytime so tests are predictable; the app defaults to random
   weather and the fast cycle.

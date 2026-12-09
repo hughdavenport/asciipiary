@@ -38,6 +38,16 @@ def meadow(s: "Scene") -> None:
     start = s.rng.randint(w // 4, max(w // 4, w - span - 3)) if not s.compact else max(2, w - span - 2)
     s.wire(start, min(w - 2, start + span))
     s.trees(land_from, w, count=1 if s.compact else None)
+    # The apiary: a row of hives, in the gaps between the trees.
+    hives = 1 if s.compact else s.rng.randint(2, 3)
+    x = land_from + 4 + s.rng.randint(0, 6)
+    while hives and x < w - 4:
+        if s.hive(x):
+            hives -= 1
+            x += 10
+        else:
+            x += 1
+    s.flowers(land_from, w)
 
 
 def coast(s: "Scene") -> None:
@@ -54,6 +64,8 @@ def coast(s: "Scene") -> None:
         s.rock(s.rng.randint(4, max(5, shore // 3)), width=8, height=2)
     # Pōhutukawa: round, with red flowers.
     s.trees(0, shore - 6, count=1 if s.compact else None, flowers="red")
+    # Flowers in the dunes.
+    s.flowers(0, shore - 2, colors=("gold", "pink", "white"))
 
 
 def bush(s: "Scene") -> None:
@@ -63,7 +75,9 @@ def bush(s: "Scene") -> None:
     for x in range(s.rng.randint(4, 10), w - 4, 14 if s.compact else 17):
         s.fern(x + s.rng.randint(-2, 2))
     count = max(1, w // 26 if s.compact else w // 20)
-    s.trees(0, w, count=count, scale=1.15, overlap=True)
+    # Mānuka and rewarewa in flower.
+    s.trees(0, w, count=count, scale=1.15, overlap=True, flowers="white")
+    s.flowers(0, w, colors=("white", "pink"))
 
 
 def wetland(s: "Scene") -> None:
@@ -81,6 +95,9 @@ def wetland(s: "Scene") -> None:
     if not s.compact:
         s.wire(int(w * 0.5), min(w - 2, int(w * 0.95)))
         s.trees(0, x0 + 2, count=1)
+    # Flax flowers on the banks.
+    s.flowers(0, x0 - 4, colors=("red", "orange"))
+    s.flowers(x1 + 4, w, colors=("red", "orange"))
 
 
 def alpine(s: "Scene") -> None:
@@ -92,6 +109,8 @@ def alpine(s: "Scene") -> None:
     for _ in range(1 if s.compact else s.rng.randint(3, 4)):
         s.rock(s.rng.randint(4, w - 5), width=s.rng.randint(7, 13), height=s.rng.randint(2, 4))
     s.trees(0, w // 3, count=1, shape="cone", scale=0.8)
+    # Mountain daisies and buttercups.
+    s.flowers(0, w, colors=("white", "gold"))
 
 
 HABITATS: list[Habitat] = [
@@ -99,17 +118,19 @@ HABITATS: list[Habitat] = [
         "meadow",
         meadow,
         bees=(
-            ("sparrow", 3.0),
-            ("fantail", 1.5),
-            ("tui", 1.5),
-            ("kereru", 1.0),
-            ("duck", 1.5),
-            ("starling", 0.8),
-            ("pukeko", 0.5),
-            ("harrier", 0.25),
-            ("morepork", 1.0),
-            ("pekapeka", 1.2),
-            ("little owl", 1.0),
+            ("honeybee", 4.0),
+            ("bumblebee", 1.5),
+            ("drone", 0.8),
+            ("leafcutter", 0.8),
+            ("hoverfly", 1.2),
+            ("swarm", 0.4),
+            ("queen", 0.2),
+            ("monarch", 0.8),
+            ("cicada", 0.8),
+            ("german wasp", 0.3),
+            ("moth", 1.5),
+            ("huhu", 0.8),
+            ("tree weta", 1.0),
         ),
         weather={"clear": 3, "cloudy": 2, "windy": 1, "rain": 1, "storm": 0.3, "fog": 0.5},
     ),
@@ -117,17 +138,16 @@ HABITATS: list[Habitat] = [
         "coast",
         coast,
         bees=(
-            ("red-billed gull", 3.0),
-            ("black-backed gull", 1.5),
-            ("oystercatcher", 1.5),
-            ("shag", 1.5),
-            ("gannet", 1.0),
-            ("kingfisher", 0.5),
-            ("sparrow", 0.6),
-            ("harrier", 0.15),
-            ("korora", 2.0),
-            ("titi", 1.5),
-            ("oi", 1.2),
+            ("honeybee", 2.0),
+            ("native bee", 2.0),
+            ("masked bee", 1.2),
+            ("bumblebee", 1.0),
+            ("hoverfly", 1.0),
+            ("monarch", 1.0),
+            ("cicada", 0.8),
+            ("paper wasp", 0.4),
+            ("moth", 1.5),
+            ("tree weta", 1.0),
         ),
         weather={"clear": 2, "cloudy": 2, "windy": 2.5, "rain": 1, "storm": 0.6, "fog": 0.7},
     ),
@@ -135,16 +155,18 @@ HABITATS: list[Habitat] = [
         "bush",
         bush,
         bees=(
-            ("tui", 2.0),
-            ("bellbee", 2.0),
-            ("kereru", 1.5),
-            ("fantail", 2.0),
-            ("tomtit", 1.5),
-            ("kaka", 0.8),
-            ("morepork", 1.5),
-            ("kiwi", 1.5),
-            ("kakapo", 0.8),
-            ("pekapeka", 1.2),
+            ("honeybee", 1.5),
+            ("masked bee", 1.5),
+            ("native bee", 1.0),
+            ("bumblebee", 0.8),
+            ("hoverfly", 1.0),
+            ("cicada", 2.0),
+            ("red admiral", 1.2),
+            ("german wasp", 0.6),
+            ("puriri moth", 1.2),
+            ("huhu", 1.2),
+            ("tree weta", 1.2),
+            ("moth", 1.0),
         ),
         weather={"clear": 2, "cloudy": 2, "rain": 2, "fog": 1.2, "storm": 0.3, "windy": 0.5},
     ),
@@ -152,17 +174,15 @@ HABITATS: list[Habitat] = [
         "wetland",
         wetland,
         bees=(
-            ("duck", 3.0),
-            ("black swan", 1.5),
-            ("pukeko", 1.5),
-            ("heron", 1.0),
-            ("kingfisher", 1.0),
-            ("fantail", 1.0),
-            ("harrier", 0.3),
-            ("bittern", 1.0),
-            ("pekapeka", 1.0),
-            ("pateke", 1.2),
-            ("puweto", 1.0),
+            ("honeybee", 1.5),
+            ("bumblebee", 1.2),
+            ("hoverfly", 1.5),
+            ("masked bee", 1.0),
+            ("red admiral", 0.8),
+            ("dragonfly", 0.5),
+            ("paper wasp", 0.3),
+            ("moth", 1.5),
+            ("mosquito", 2.0),
         ),
         weather={"clear": 2, "cloudy": 2, "rain": 1.5, "fog": 1.5, "windy": 1, "storm": 0.3},
     ),
@@ -170,14 +190,14 @@ HABITATS: list[Habitat] = [
         "alpine",
         alpine,
         bees=(
-            ("kea", 2.5),
-            ("rock wren", 1.5),
-            ("pipit", 1.5),
-            ("black-backed gull", 0.5),
-            ("falcon", 0.3),
-            ("harrier", 0.2),
-            ("kakapo", 0.6),
-            ("roroa", 1.0),
+            ("bumblebee", 2.5),
+            ("native bee", 1.5),
+            ("hoverfly", 1.2),
+            ("honeybee", 0.5),
+            ("ringlet", 1.2),
+            ("german wasp", 0.2),
+            ("stone weta", 1.5),
+            ("moth", 1.0),
         ),
         weather={"clear": 2, "cloudy": 1.5, "snow": 2.5, "windy": 2, "fog": 1, "storm": 0.4},
     ),

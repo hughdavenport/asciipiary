@@ -115,11 +115,11 @@ def test_runs_shows_help_spawns_bees_and_quits_cleanly() -> None:
         assert term.wait_for(lambda: "? help" in term.status()), (term.proc.poll(), term.text())
         assert re.search(r"\b0 bees", term.status())
 
-        term.send(b"6")  # a flock of starlings
+        term.send(b"6")  # call one in
         assert term.wait_for(lambda: not re.search(r"\b0 bees", term.status())), term.status()
 
         term.send(b"?")
-        assert term.wait_for(lambda: "[1] sparrow" in term.text())
+        assert term.wait_for(lambda: "[1] pi (honeybee)" in term.text())
         term.quit()
     finally:
         code = term.close()

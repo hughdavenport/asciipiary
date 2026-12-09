@@ -19,7 +19,7 @@ from typing import Any
 from .canvas import Canvas
 from .habitats import HABITATS, Habitat
 from .palette import color
-from .species import GROUND, ROCK, TREE, WATER, WIRE
+from .species import FLOWER, GROUND, HIVE, ROCK, TREE, WATER, WIRE
 
 
 @dataclass(eq=False)
@@ -28,7 +28,7 @@ class Perch:
 
     x: int
     y: int
-    kind: str  # TREE, WIRE, WATER, GROUND or ROCK
+    kind: str  # TREE, WIRE, WATER, GROUND, ROCK, FLOWER or HIVE
     group: str  # perches on the same tree share a group, e.g. "tree0"
     occupant: Any = None
 
@@ -49,6 +49,9 @@ class Glyphs:
 
     leaves: str
     flower: str
+    bloom: str  # wildflower heads
+    stem: str
+    hive: list[str]  # a beehive, roof first, all rows the same width
     trunk: str
     roots: str
     branch: str
@@ -75,6 +78,9 @@ class Glyphs:
 ASCII = Glyphs(
     leaves="@&%#@",
     flower="*",
+    bloom="*o@",
+    stem="|",
+    hive=[" _____ ", "[_____]", "|_____|", "|__-__|"],
     trunk="||",
     roots="/||\\",
     branch="_",
@@ -100,6 +106,9 @@ ASCII = Glyphs(
 UTF8 = Glyphs(
     leaves="♣♠♣▒♣",
     flower="✿",
+    bloom="✿*●",
+    stem="│",
+    hive=[" ▄▄▄▄▄ ", "┃▒▒▒▒▒┃", "┃▓▓▓▓▓┃", "┃▒▒─▒▒┃"],
     trunk="┃┃",
     roots="╱┃┃╲",
     branch="━",
@@ -151,6 +160,7 @@ class Scene:
         self.perches: list[Perch] = []
         self.waters: list[Water] = []
         self.tree_xs: list[int] = []  # trunk centre of each tree
+        self.hive_xs: list[int] = []  # centre of each hive
         self.solid: set[tuple[int, int]] = set()  # cells covered by trees, ferns and rocks
         self.glows: list[tuple[int, int]] = []  # glow-worms on the banks, lit at night (see sky.py)
         self.ground_y = height - 1
@@ -455,6 +465,47 @@ class Scene:
                     self.background.put(x, self.ground_y - 1 - i, self.glyphs.reed, color("green"))
                 self.background.put(x, self.ground_y - 1 - tall, self.glyphs.reed_head, color("brown"))
 
+    def flowers(self, x0: int, x1: int, colors: tuple[str, ...] = ("gold", "white", "pink", "purple")) -> None:
+        """A patch of wildflowers on the grass: blooms on short stems, for bees to land on."""
+        if self.height < 8:
+            return
+        g = self.glyphs
+        x = max(0, x0) + self.rng.randint(0, 1)
+        while x < min(self.width, x1):
+            tall = self.rng.randint(1, 3)
+            c = color(self.rng.choice(colors))
+            bloom = self.rng.choice(g.bloom)
+            top = self.ground_y - 1 - tall
+            if not self._wet(x, x) and all((x, y) not in self.solid for y in range(top, self.ground_y)):
+                for y in range(top + 1, self.ground_y):
+                    self.background.put(x, y, g.stem, color("green"))
+                self.background.put(x, top, bloom, c)
+                self._add_perch(x, top, FLOWER, f"flowers{x0}")
+            x += self.rng.randint(2, 4)
+
+    def hive(self, cx: int) -> bool:
+        """A beehive standing on the grass: a stack of boxes under a lid, landing spot on top.
+
+        Returns whether there was room for it.
+        """
+        rows = self.glyphs.hive
+        if self.height < 10 or self._wet(cx - 4, cx + 4):
+            return False
+        top = self.ground_y - len(rows)
+        left = cx - len(rows[0]) // 2
+        footprint = [(left + dx, top + dy) for dy in range(len(rows)) for dx in range(len(rows[0]))]
+        if left < 0 or left + len(rows[0]) > self.width or any(c in self.solid for c in footprint):
+            return False  # no room: off the edge, or a tree's in the way
+        for dy, line in enumerate(rows):
+            c = color("grey") if dy == 0 else color("white" if dy % 2 else "buff")
+            for dx, ch in enumerate(line):
+                if ch != " ":
+                    self._solid(left + dx, top + dy, ch, c)
+        self.solid.update(footprint)  # nothing grows in its corners either
+        self.hive_xs.append(cx)
+        self._add_perch(cx, top, HIVE, f"hive{cx}")
+        return True
+
     def post(self, x: int, height: int) -> None:
         """An old fence post: somewhere for a kingfisher to sit."""
         if self.height < 10:
@@ -488,7 +539,7 @@ class Scene:
         for p in self.perches:
             if self.background.chars[p.y][p.x] == " ":
                 continue
-            if p.kind not in (TREE, ROCK) and self._covered(p):
+            if p.kind not in (TREE, ROCK, HIVE) and self._covered(p):
                 continue
             if p.kind == GROUND and self._wet(p.x - 3, p.x + 3):
                 continue
